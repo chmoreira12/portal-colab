@@ -47,6 +47,13 @@ public class Account {
         credentialVersion++;
     }
 
+    public void deactivate() {
+        if (active) {
+            active = false;
+            credentialVersion++;
+        }
+    }
+
     public UUID getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
