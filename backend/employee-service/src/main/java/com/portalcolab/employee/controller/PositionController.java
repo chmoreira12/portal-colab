@@ -22,4 +22,6 @@ public class PositionController {
     public Position rename(@PathVariable UUID id, @Valid @RequestBody NameRequest request) {
         return service.rename(id, request.name());
     }
+    @PutMapping("/{id}/deactivate")
+    public Position deactivate(@PathVariable UUID id) { return service.deactivate(id); }
 }

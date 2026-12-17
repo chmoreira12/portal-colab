@@ -18,5 +18,6 @@ public class Position {
     public UUID getId() { return id; }
     public String getName() { return name; }
     public boolean isActive() { return active; }
+    public void deactivate() { this.active = false; }
     public void rename(String name) { this.name = name.strip(); }
 }

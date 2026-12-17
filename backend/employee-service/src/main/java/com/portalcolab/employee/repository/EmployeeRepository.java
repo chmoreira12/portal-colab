@@ -7,5 +7,7 @@ import java.util.UUID;
 
 public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     List<Employee> findByDepartmentIdAndProvisionedTrueOrderByFullName(UUID departmentId);
+    boolean existsByDepartmentIdAndActiveTrue(UUID departmentId);
+    boolean existsByPositionIdAndActiveTrue(UUID positionId);
     List<Employee> findAllByOrderByFullName();
 }

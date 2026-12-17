@@ -22,4 +22,6 @@ public class DepartmentController {
     public Department rename(@PathVariable UUID id, @Valid @RequestBody NameRequest request) {
         return service.rename(id, request.name());
     }
+    @PutMapping("/{id}/deactivate")
+    public Department deactivate(@PathVariable UUID id) { return service.deactivate(id); }
 }

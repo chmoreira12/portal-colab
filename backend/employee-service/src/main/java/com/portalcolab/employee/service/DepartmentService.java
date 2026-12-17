@@ -14,7 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class DepartmentService {
     private final DepartmentRepository repository;
-    public DepartmentService(DepartmentRepository repository) { this.repository = repository; }
+    private final com.portalcolab.employee.repository.EmployeeRepository employees;
+    public DepartmentService(DepartmentRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees) {
+        this.repository = repository;
+        this.employees = employees;
+    }
     public List<Department> list() { return repository.findAll(Sort.by("name")); }
     public Department create(String name) { return save(new Department(name)); }
     @Transactional
@@ -22,6 +26,14 @@ public class DepartmentService {
         var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         item.rename(name);
         return save(item);
+    }
+    @Transactional
+    public Department deactivate(UUID id) {
+        var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (employees.existsByDepartmentIdAndActiveTrue(id))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog has active employees");
+        item.deactivate();
+        return item;
     }
     private Department save(Department item) {
         try { return repository.saveAndFlush(item); }
