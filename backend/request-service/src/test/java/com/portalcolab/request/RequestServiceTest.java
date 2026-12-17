@@ -16,7 +16,8 @@ import static org.mockito.Mockito.*;
 class RequestServiceTest {
     private final EmployeeRequestRepository requests=mock(EmployeeRequestRepository.class);
     private final EmployeeClient employees=mock(EmployeeClient.class);
-    private final RequestService service=new RequestService(requests,employees);
+    private final com.portalcolab.request.event.RequestEvents events=mock(com.portalcolab.request.event.RequestEvents.class);
+    private final RequestService service=new RequestService(requests,employees,events);
     private final UUID department=UUID.randomUUID();
     private final CurrentIdentity member=new CurrentIdentity(UUID.randomUUID(),"member@example.test","COLLABORATOR");
     private final CurrentIdentity manager=new CurrentIdentity(UUID.randomUUID(),"manager@example.test","MANAGER");

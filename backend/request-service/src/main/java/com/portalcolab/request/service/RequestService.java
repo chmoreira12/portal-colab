@@ -15,9 +15,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class RequestService {
     private final EmployeeRequestRepository requests;
     private final EmployeeClient employees;
-    public RequestService(EmployeeRequestRepository requests,EmployeeClient employees) {
+    private final com.portalcolab.request.event.RequestEvents events;
+    public RequestService(EmployeeRequestRepository requests,EmployeeClient employees,
+            com.portalcolab.request.event.RequestEvents events) {
         this.requests=requests;
         this.employees=employees;
+        this.events=events;
     }
     private EmployeeContext professional(CurrentIdentity identity,String bearer) {
         if (!"MANAGER".equals(identity.role()) && !"COLLABORATOR".equals(identity.role()))
@@ -45,7 +48,9 @@ public class RequestService {
         }
         var request=new EmployeeRequest(identity.id(),context.departmentId(),context.role(),input.type(),periods,
             input.justification()==null ? null : input.justification().strip(),Instant.now());
-        return RequestResponse.from(requests.saveAndFlush(request));
+        var saved=requests.saveAndFlush(request);
+        events.created(saved,context);
+        return RequestResponse.from(saved);
     }
     private void authorizeReview(CurrentIdentity identity,String bearer,EmployeeRequest request) {
         if (identity.id().equals(request.getEmployeeId()))
@@ -75,7 +80,9 @@ public class RequestService {
         authorizeReview(identity,bearer,request);
         try {
             request.decide(input.decision(),identity.id(),input.opinion(),Instant.now());
-            return RequestResponse.from(requests.saveAndFlush(request));
+            var saved=requests.saveAndFlush(request);
+            events.reviewed(saved);
+            return RequestResponse.from(saved);
         } catch(IllegalStateException | org.springframework.dao.OptimisticLockingFailureException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Request already decided or changed");
         } catch(IllegalArgumentException ex) {
