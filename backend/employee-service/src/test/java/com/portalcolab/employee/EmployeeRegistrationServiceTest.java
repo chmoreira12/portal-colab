@@ -22,7 +22,7 @@ class EmployeeRegistrationServiceTest {
 
     private EmployeeResponse profile(boolean complete) {
         return new EmployeeResponse(id, request.email(), request.fullName(), request.cpf(),
-            request.registration(), request.role(), department, "Engineering", position, "Analyst", complete);
+            request.registration(), request.role(), department, "Engineering", position, "Analyst", complete, true);
     }
 
     @Test

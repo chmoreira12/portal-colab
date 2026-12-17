@@ -15,6 +15,14 @@ public class EmployeeRegistrationService {
     public EmployeeRegistrationService(EmployeeProfileStore profiles,AccountProvisionClient accounts) {
         this.profiles=profiles; this.accounts=accounts;
     }
+    public EmployeeResponse deactivate(java.util.UUID id,String bearer) {
+        var profile=profiles.get(id);
+        if(!profile.active()) return profile;
+        if(!profile.provisioned())
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Complete pending registration before deactivation");
+        accounts.deactivate(id,bearer);
+        return profiles.deactivate(id);
+    }
     public EmployeeResponse register(CreateEmployeeRequest request,String bearer) {
         if(request.password().getBytes(StandardCharsets.UTF_8).length>72)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Password too long");

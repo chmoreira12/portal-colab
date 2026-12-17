@@ -17,6 +17,7 @@ public class Employee {
     @ManyToOne(fetch=FetchType.LAZY, optional=false)
     @JoinColumn(name="position_id", nullable=false) private Position position;
     @Column(nullable=false) private boolean provisioned;
+    @Column(nullable=false) private boolean active = true;
     protected Employee() {}
     public Employee(UUID id, String email, String fullName, String cpf, String registration,
             String role, Department department, Position position) {
@@ -32,5 +33,7 @@ public class Employee {
     public Department getDepartment() { return department; }
     public Position getPosition() { return position; }
     public boolean isProvisioned() { return provisioned; }
+    public boolean isActive() { return active; }
+    public void deactivate() { active=false; }
     public void markProvisioned() { provisioned=true; }
 }

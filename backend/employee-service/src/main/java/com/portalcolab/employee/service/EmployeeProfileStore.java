@@ -28,6 +28,7 @@ public class EmployeeProfileStore {
                 ||!e.role().equals(r.role())||!e.departmentId().equals(r.departmentId())
                 ||!e.positionId().equals(r.positionId()))
                 throw new ResponseStatusException(HttpStatus.CONFLICT,"Registration ID already used");
+            if (!e.active()) throw new ResponseStatusException(HttpStatus.CONFLICT,"Employee is inactive");
             return e;
         }
         var department=departments.findById(r.departmentId()).filter(d->d.isActive())
@@ -41,6 +42,12 @@ public class EmployeeProfileStore {
     public EmployeeResponse complete(UUID id) {
         var e=employees.findById(id).orElseThrow();
         e.markProvisioned();
+        return EmployeeResponse.from(e);
+    }
+    @Transactional
+    public EmployeeResponse deactivate(UUID id) {
+        var e=employees.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        e.deactivate();
         return EmployeeResponse.from(e);
     }
     @Transactional(readOnly=true)

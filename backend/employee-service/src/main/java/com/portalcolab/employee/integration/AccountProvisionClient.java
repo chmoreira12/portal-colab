@@ -19,6 +19,16 @@ public class AccountProvisionClient {
         factory.setReadTimeout(Duration.ofSeconds(10));
         client=RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
+    public void deactivate(UUID id,String bearer) {
+        try {
+            client.put().uri("/api/internal/accounts/{id}/deactivate",id)
+                .headers(h->h.setBearerAuth(bearer)).retrieve().toBodilessEntity();
+        } catch(HttpClientErrorException.NotFound ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Account not yet provisioned");
+        } catch(RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Account deactivation unavailable; retry");
+        }
+    }
     public void provision(UUID id,String email,String role,String password,String bearer) {
         try {
             var account=client.put().uri("/api/internal/accounts/{id}",id)

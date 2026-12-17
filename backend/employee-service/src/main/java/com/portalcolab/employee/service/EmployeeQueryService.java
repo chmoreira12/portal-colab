@@ -17,7 +17,7 @@ public class EmployeeQueryService {
 
     private Employee current(CurrentIdentity identity) {
         return employees.findById(identity.id())
-            .filter(e -> e.isProvisioned() && e.getRole().equals(identity.role())
+            .filter(e -> e.isActive() && e.isProvisioned() && e.getRole().equals(identity.role())
                 && e.getEmail().equals(identity.email()) && e.getDepartment().isActive())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,"Professional profile unavailable"));
     }
@@ -30,7 +30,7 @@ public class EmployeeQueryService {
         if (!"MANAGER".equals(identity.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         var manager=current(identity);
         return employees.findByDepartmentIdAndProvisionedTrueOrderByFullName(manager.getDepartment().getId())
-            .stream().filter(e -> "COLLABORATOR".equals(e.getRole()))
+            .stream().filter(e -> e.isActive() && "COLLABORATOR".equals(e.getRole()))
             .map(TeamMemberResponse::from).toList();
     }
 }
