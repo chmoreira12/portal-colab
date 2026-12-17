@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: employee-service
+  datasource:
+    url: ${EMPLOYEE_DB_URL:jdbc:postgresql://localhost:5432/employee}
+    username: ${POSTGRES_USER:portal}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+server:
+  port: 8082
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
