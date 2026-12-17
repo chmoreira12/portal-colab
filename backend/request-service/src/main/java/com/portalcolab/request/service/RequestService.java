@@ -43,9 +43,44 @@ public class RequestService {
         } catch(IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,ex.getMessage());
         }
-        var request=new EmployeeRequest(identity.id(),context.departmentId(),input.type(),periods,
+        var request=new EmployeeRequest(identity.id(),context.departmentId(),context.role(),input.type(),periods,
             input.justification()==null ? null : input.justification().strip(),Instant.now());
         return RequestResponse.from(requests.saveAndFlush(request));
+    }
+    private void authorizeReview(CurrentIdentity identity,String bearer,EmployeeRequest request) {
+        if (identity.id().equals(request.getEmployeeId()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if ("ADMIN".equals(identity.role()) && "MANAGER".equals(request.getRequesterRole())) return;
+        if ("MANAGER".equals(identity.role()) && "COLLABORATOR".equals(request.getRequesterRole())) {
+            professional(identity,bearer);
+            if (employees.team(bearer).contains(request.getEmployeeId())) return;
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    }
+    @Transactional(readOnly=true)
+    public List<RequestResponse> received(CurrentIdentity identity,String bearer,RequestStatus status) {
+        if ("ADMIN".equals(identity.role()))
+            return requests.findByRequesterRoleAndStatusOrderBySubmittedAtDesc("MANAGER",status)
+                .stream().map(RequestResponse::from).toList();
+        if (!"MANAGER".equals(identity.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        professional(identity,bearer);
+        var team=employees.team(bearer);
+        if(team.isEmpty()) return List.of();
+        return requests.findByEmployeeIdInAndRequesterRoleAndStatusOrderBySubmittedAtDesc(team,"COLLABORATOR",status)
+            .stream().map(RequestResponse::from).toList();
+    }
+    @Transactional
+    public RequestResponse review(CurrentIdentity identity,String bearer,java.util.UUID id,ReviewRequest input) {
+        var request=requests.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        authorizeReview(identity,bearer,request);
+        try {
+            request.decide(input.decision(),identity.id(),input.opinion(),Instant.now());
+            return RequestResponse.from(requests.saveAndFlush(request));
+        } catch(IllegalStateException | org.springframework.dao.OptimisticLockingFailureException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Request already decided or changed");
+        } catch(IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,ex.getMessage());
+        }
     }
     @Transactional(readOnly=true)
     public List<RequestResponse> mine(CurrentIdentity identity,String bearer) {

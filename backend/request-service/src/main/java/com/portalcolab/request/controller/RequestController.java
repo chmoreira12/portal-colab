@@ -25,4 +25,16 @@ public class RequestController {
         @RequestHeader("Authorization") String authorization) {
         return service.mine(identity,authorization.substring(7));
     }
+    @GetMapping("/received")
+    public List<RequestResponse> received(@AuthenticationPrincipal CurrentIdentity identity,
+        @RequestHeader("Authorization") String authorization,
+        @RequestParam(defaultValue="SUBMITTED") com.portalcolab.request.domain.RequestStatus status) {
+        return service.received(identity,authorization.substring(7),status);
+    }
+    @PutMapping("/{id}/review")
+    public RequestResponse review(@AuthenticationPrincipal CurrentIdentity identity,
+        @RequestHeader("Authorization") String authorization,@PathVariable java.util.UUID id,
+        @Valid @RequestBody ReviewRequest request) {
+        return service.review(identity,authorization.substring(7),id,request);
+    }
 }

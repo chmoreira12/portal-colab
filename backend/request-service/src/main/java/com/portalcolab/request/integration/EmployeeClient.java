@@ -17,6 +17,17 @@ public class EmployeeClient {
         factory.setReadTimeout(Duration.ofSeconds(3));
         client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
     }
+    public record TeamMember(java.util.UUID id) {}
+    public java.util.Set<java.util.UUID> team(String bearer) {
+        try {
+            var members=client.get().uri("/api/employees/team").headers(h->h.setBearerAuth(bearer))
+                .retrieve().body(TeamMember[].class);
+            if(members==null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Invalid team response");
+            return java.util.Arrays.stream(members).map(TeamMember::id).collect(java.util.stream.Collectors.toSet());
+        } catch(RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Employee service unavailable");
+        }
+    }
     public EmployeeContext current(CurrentIdentity identity, String bearer) {
         try {
             var context=client.get().uri("/api/employees/request-context")

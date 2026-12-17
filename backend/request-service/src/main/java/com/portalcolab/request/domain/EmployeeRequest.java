@@ -10,6 +10,7 @@ public class EmployeeRequest {
     @Id private UUID id;
     @Column(name="employee_id", nullable=false) private UUID employeeId;
     @Column(name="department_id", nullable=false) private UUID departmentId;
+    @Column(name="requester_role", nullable=false, length=20) private String requesterRole;
     @Enumerated(EnumType.STRING)
     @Column(nullable=false, length=30) private RequestType type;
     @Enumerated(EnumType.STRING)
@@ -26,17 +27,31 @@ public class EmployeeRequest {
     private List<RequestPeriod> periods = new ArrayList<>();
 
     protected EmployeeRequest() {}
-    public EmployeeRequest(UUID employeeId, UUID departmentId, RequestType type,
+    public EmployeeRequest(UUID employeeId, UUID departmentId, String requesterRole, RequestType type,
             List<RequestPeriod> periods, String justification, Instant submittedAt) {
         this.id=UUID.randomUUID();
         this.employeeId=Objects.requireNonNull(employeeId);
         this.departmentId=Objects.requireNonNull(departmentId);
+        this.requesterRole=Objects.requireNonNull(requesterRole);
         this.type=Objects.requireNonNull(type);
         this.periods.addAll(periods);
         if (periods.isEmpty()) throw new IllegalArgumentException("Periods required");
         this.justification=justification;
         this.submittedAt=Objects.requireNonNull(submittedAt);
         this.status=RequestStatus.SUBMITTED;
+    }
+    public String getRequesterRole() { return requesterRole; }
+    public void decide(RequestStatus decision, UUID reviewer, String opinion, Instant reviewedAt) {
+        if (status!=RequestStatus.SUBMITTED) throw new IllegalStateException("Request already decided");
+        if (employeeId.equals(reviewer)) throw new IllegalArgumentException("Self review forbidden");
+        if (decision!=RequestStatus.APPROVED && decision!=RequestStatus.REJECTED)
+            throw new IllegalArgumentException("Invalid decision");
+        if (opinion==null || opinion.isBlank() || opinion.length()>500)
+            throw new IllegalArgumentException("Opinion required");
+        this.status=decision;
+        this.reviewerId=Objects.requireNonNull(reviewer);
+        this.opinion=opinion.strip();
+        this.reviewedAt=Objects.requireNonNull(reviewedAt);
     }
     public UUID getId() { return id; }
     public UUID getEmployeeId() { return employeeId; }
