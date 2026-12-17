@@ -1,0 +1,3 @@
+CREATE DATABASE employee;
+CREATE DATABASE requests;
+CREATE DATABASE notification;
