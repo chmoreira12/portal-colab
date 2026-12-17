@@ -1,0 +1,55 @@
+package com.portalcolab.employee.service;
+
+import com.portalcolab.employee.dto.*;
+import com.portalcolab.employee.entity.Employee;
+import com.portalcolab.employee.repository.*;
+import java.util.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class EmployeeProfileStore {
+    private final EmployeeRepository employees;
+    private final DepartmentRepository departments;
+    private final PositionRepository positions;
+    public EmployeeProfileStore(EmployeeRepository employees,DepartmentRepository departments,PositionRepository positions) {
+        this.employees=employees; this.departments=departments; this.positions=positions;
+    }
+    @Transactional
+    public EmployeeResponse reserve(CreateEmployeeRequest r) {
+        String email=r.email().strip().toLowerCase(Locale.ROOT);
+        var existing=employees.findById(r.id());
+        if(existing.isPresent()) {
+            var e=EmployeeResponse.from(existing.get());
+            if(!e.email().equals(email)||!e.fullName().equals(r.fullName().strip())
+                ||!e.cpf().equals(r.cpf())||!e.registration().equals(r.registration().strip())
+                ||!e.role().equals(r.role())||!e.departmentId().equals(r.departmentId())
+                ||!e.positionId().equals(r.positionId()))
+                throw new ResponseStatusException(HttpStatus.CONFLICT,"Registration ID already used");
+            return e;
+        }
+        var department=departments.findById(r.departmentId()).filter(d->d.isActive())
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid department"));
+        var position=positions.findById(r.positionId()).filter(p->p.isActive())
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid position"));
+        return EmployeeResponse.from(employees.saveAndFlush(new Employee(r.id(),email,r.fullName().strip(),
+            r.cpf(),r.registration().strip(),r.role(),department,position)));
+    }
+    @Transactional
+    public EmployeeResponse complete(UUID id) {
+        var e=employees.findById(id).orElseThrow();
+        e.markProvisioned();
+        return EmployeeResponse.from(e);
+    }
+    @Transactional(readOnly=true)
+    public EmployeeResponse get(UUID id) {
+        return EmployeeResponse.from(employees.findById(id)
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)));
+    }
+    @Transactional(readOnly=true)
+    public List<EmployeeResponse> list() {
+        return employees.findAllByOrderByFullName().stream().map(EmployeeResponse::from).toList();
+    }
+}
