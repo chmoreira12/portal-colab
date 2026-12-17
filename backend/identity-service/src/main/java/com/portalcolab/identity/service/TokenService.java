@@ -18,6 +18,7 @@ public class TokenService {
         var claims = JwtClaimsSet.builder().issuer(JwtConfig.ISSUER)
             .subject(account.getId().toString()).issuedAt(now)
             .expiresAt(now.plusSeconds(temporary ? 300 : 900))
+            .claim("credential_version", account.getCredentialVersion())
             .claim("scope", temporary ? "password:change" : "portal:access");
         if (!temporary) claims.claim("role", account.getRole().name());
         return encoder.encode(JwtEncoderParameters.from(

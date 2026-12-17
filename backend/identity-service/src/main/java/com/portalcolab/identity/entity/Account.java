@@ -32,6 +32,21 @@ public class Account {
         this.passwordChangeRequired = true;
     }
 
+    @Column(name = "credential_version", nullable = false)
+    private long credentialVersion;
+
+    @Version
+    @Column(name = "row_version", nullable = false)
+    private long rowVersion;
+
+    public long getCredentialVersion() { return credentialVersion; }
+
+    public void changePassword(String hash) {
+        passwordHash = hash;
+        passwordChangeRequired = false;
+        credentialVersion++;
+    }
+
     public UUID getId() { return id; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
