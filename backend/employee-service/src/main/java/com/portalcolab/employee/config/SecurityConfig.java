@@ -25,7 +25,7 @@ public class SecurityConfig {
         var filter = new OncePerRequestFilter() {
             @Override
             protected boolean shouldNotFilter(HttpServletRequest request) {
-                return "/actuator/health".equals(request.getServletPath());
+                return "/actuator/health".equals(request.getRequestURI().substring(request.getContextPath().length()));
             }
             @Override
             protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
