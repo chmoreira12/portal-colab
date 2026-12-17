@@ -57,10 +57,17 @@ class IdentityApplicationTest {
             .contentType("application/json").content(json.writeValueAsString(java.util.Map.of("email", email, "password", "temporary-password"))))
             .andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(true)).andReturn();
         String token = json.readTree(result.getResponse().getContentAsString()).get("accessToken").asText();
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+            .andExpect(status().isForbidden());
         String body = json.writeValueAsString(java.util.Map.of("currentPassword","temporary-password","newPassword","new-secure-password"));
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/change-password")
+        var changed = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/change-password")
             .header("Authorization", "Bearer " + token).contentType("application/json").content(body))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(false));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.passwordChangeRequired").value(false)).andReturn();
+        String accessToken = json.readTree(changed.getResponse().getContentAsString()).get("accessToken").asText();
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + accessToken))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(email))
+            .andExpect(jsonPath("$.role").value("MANAGER"))
+            .andExpect(jsonPath("$.passwordHash").doesNotExist());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/change-password")
             .header("Authorization", "Bearer " + token).contentType("application/json").content(body))
             .andExpect(status().isUnauthorized());

@@ -25,6 +25,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/auth/change-password").hasAnyAuthority("SCOPE_password:change", "SCOPE_portal:access")
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/auth/me").hasAuthority("SCOPE_portal:access")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth.jwt(org.springframework.security.config.Customizer.withDefaults()))
             .build();
