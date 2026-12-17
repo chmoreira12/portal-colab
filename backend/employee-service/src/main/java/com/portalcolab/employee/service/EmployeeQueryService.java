@@ -21,6 +21,14 @@ public class EmployeeQueryService {
                 && e.getEmail().equals(identity.email()) && e.getDepartment().isActive())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,"Professional profile unavailable"));
     }
+    public record RequestContext(java.util.UUID employeeId, java.util.UUID departmentId, String role, java.util.UUID managerId) {}
+    @Transactional(readOnly=true)
+    public RequestContext requestContext(CurrentIdentity identity) {
+        var employee=current(identity);
+        var department=employee.getDepartment().getId();
+        var manager=employees.findByDepartmentIdAndRoleAndActiveTrueAndProvisionedTrue(department,"MANAGER");
+        return new RequestContext(employee.getId(),department,employee.getRole(),manager.map(Employee::getId).orElse(null));
+    }
     @Transactional(readOnly=true)
     public EmployeeResponse me(CurrentIdentity identity) {
         return EmployeeResponse.from(current(identity));

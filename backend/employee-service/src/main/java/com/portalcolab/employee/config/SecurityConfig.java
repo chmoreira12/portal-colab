@@ -52,7 +52,7 @@ public class SecurityConfig {
             .addFilterBefore(filter, AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/employees/me").hasAnyRole("COLLABORATOR","MANAGER")
+                .requestMatchers("/api/employees/me", "/api/employees/request-context").hasAnyRole("COLLABORATOR","MANAGER")
                 .requestMatchers("/api/employees/team").hasRole("MANAGER")
                 .anyRequest().denyAll())
             .build();

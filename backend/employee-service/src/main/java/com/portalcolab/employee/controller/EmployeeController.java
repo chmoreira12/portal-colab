@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.*;
 public class EmployeeController {
     private final EmployeeQueryService service;
     public EmployeeController(EmployeeQueryService service) { this.service=service; }
+    @GetMapping("/request-context")
+    public EmployeeQueryService.RequestContext requestContext(@AuthenticationPrincipal CurrentIdentity identity) {
+        return service.requestContext(identity);
+    }
     @GetMapping("/me")
     public EmployeeResponse me(@AuthenticationPrincipal CurrentIdentity identity) { return service.me(identity); }
     @GetMapping("/team")
