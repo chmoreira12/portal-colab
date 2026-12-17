@@ -1,10 +1,8 @@
 # Estado atual
-Etapa: fundação Java e infraestrutura local, persistência inicial do identity-service.
-
-Concluído no código: Maven multimódulo/Java 21/Spring Boot 3.5.8; identity-service MVC e Actuator; Compose PostgreSQL 17 (quatro bancos, mesma credencial local), Redis 7.4 e Kafka 3.9.1 KRaft; JPA, Flyway V1 accounts, Role, AccountRepository; testes de integração com PostgreSQL Testcontainers; GitHub Actions Maven e smoke test de infraestrutura. README inclui execução local.
-
-Último commit de implementação: 1891121139b38e4032571ae22b74e9527d43f4f9. Último CI configurado em 1254f9ec371990265d78c34258a7a684f8df5058.
-CI observado: execução 50114849677 (fundação Maven) e 50115014693 (Maven após Compose) concluídas com sucesso. Atenção: ainda não testavam Compose. Execuções 50115142805 (JPA/Testcontainers) e 50115205865 (Maven + smoke Compose) ainda em andamento na última consulta. Verificar resultados e logs, corrigir falhas antes de avançar; não considerar essas integrações validadas até conclusão.
-Não implementado: autenticação, JWT, cadastro, troca de senha, autorização, employee/request/notification services, gateway, frontend, Jenkins e Kubernetes.
-
-Próximo passo: verificar CI, implementar segurança Spring Security/BCrypt, bootstrap admin seguro, autenticação JWT e troca de senha obrigatória, com testes por responsabilidade. Não expor cadastro de contas ativas sem vínculo organizacional consistente. Depois gestão organizacional e demais etapas planejadas.
+Etapa: autenticação do identity-service e infraestrutura local.
+Fundação validada: Java 21/Spring Boot 3.5.8/Maven, PostgreSQL 17, Redis 7.4, Kafka 3.9.1 KRaft, Docker Compose, Flyway e Testcontainers. CI 50115367420 aprovado.
+Implementado nesta etapa: Spring Security stateless, BCrypt, bootstrap admin opcional por ambiente, JWT HS256 (segredo obrigatório), login REST, troca obrigatória de senha, escopos distintos, versão de credencial e controle otimista, GET /api/auth/me com verificação de conta ativa, papel e versão. Contratos em docs/api-contracts/identity.md. README e .env.example atualizados.
+Último commit de implementação: 65100082143cc21341cefc318a53ae5922b65fbe.
+CI: 50116858512 aprovado (login/troca/reutilização de token), 50117039179 aprovado. Bootstrap 50116540541 falhou inicialmente por HTTP 429 do Maven Central; reexecução aprovada. CI 50117146094 referente a /me ainda em andamento na última consulta. Conferir pipeline do HEAD e corrigir falhas antes de avançar.
+Limitações: sem cadastro administrativo, revogação global, refresh token ou integração de segurança entre serviços. /me permite consulta de estado atual para futuras verificações síncronas; não confiar apenas no JWT para operações protegidas. Token antigo é recusado no identity quando versão diverge. Sem exposição pública.
+Próxima etapa: employee-service com PostgreSQL/Flyway, setores/cargos e perfis; autorização admin e manager baseada em identidade atual, cadastro de conta/perfil consistente e seguro (não ativar login antes do vínculo), testes de isolamento por setor. Depois request-service, Kafka, Redis, gateway, Angular, Jenkins e Kubernetes. Manter commits granulares, verificar CI, registrar resultados reais e atualizar este checkpoint.
