@@ -17,3 +17,24 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn -B -ntp verify
+  infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      POSTGRES_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker compose up -d --wait --wait-timeout 180
+      - run: |
+          docker compose exec -T postgres psql -U portal -d identity -v ON_ERROR_STOP=1 -c "SELECT 1"
+          for db in employee requests notification; do
+            docker compose exec -T postgres psql -U portal -d "$db" -v ON_ERROR_STOP=1 -c "SELECT 1"
+          done
+          docker compose exec -T redis redis-cli ping
+          docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic ci-smoke --partitions 1 --replication-factor 1
+          docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic ci-smoke
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
