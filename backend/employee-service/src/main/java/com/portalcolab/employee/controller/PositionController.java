@@ -15,7 +15,7 @@ public class PositionController {
     private final PositionService service;
     public PositionController(PositionService service) { this.service = service; }
     public record NameRequest(@NotBlank @Size(max=120) String name) {}
-    @GetMapping public List<Position> list() { return service.list(); }
+    @GetMapping public List<com.portalcolab.employee.dto.CatalogItem> list() { return service.list(); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public Position create(@Valid @RequestBody NameRequest request) { return service.create(request.name()); }
     @PutMapping("/{id}")

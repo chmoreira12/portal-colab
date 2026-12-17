@@ -1,6 +1,12 @@
 spring:
   application:
     name: employee-service
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 500ms
+      timeout: 500ms
   datasource:
     url: ${EMPLOYEE_DB_URL:jdbc:postgresql://localhost:5432/employee}
     username: ${POSTGRES_USER:portal}
@@ -16,3 +22,8 @@ management:
     web:
       exposure:
         include: health,info
+
+portal:
+  catalog-cache:
+    enabled: ${CATALOG_CACHE_ENABLED:true}
+    ttl-seconds: ${CATALOG_CACHE_TTL_SECONDS:60}

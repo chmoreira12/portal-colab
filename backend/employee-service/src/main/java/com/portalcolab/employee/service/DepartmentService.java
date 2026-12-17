@@ -15,11 +15,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class DepartmentService {
     private final DepartmentRepository repository;
     private final com.portalcolab.employee.repository.EmployeeRepository employees;
-    public DepartmentService(DepartmentRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees) {
+    private final CatalogCache cache;
+    public DepartmentService(DepartmentRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees, CatalogCache cache) {
         this.repository = repository;
         this.employees = employees;
+        this.cache = cache;
     }
-    public List<Department> list() { return repository.findAll(Sort.by("name")); }
+    public List<com.portalcolab.employee.dto.CatalogItem> list() {
+        return cache.get("departments",()->repository.findAll(Sort.by("name")).stream()
+            .map(e->new com.portalcolab.employee.dto.CatalogItem(e.getId(),e.getName(),e.isActive())).toList());
+    }
+    @Transactional
     public Department create(String name) { return save(new Department(name)); }
     @Transactional
     public Department rename(UUID id, String name) {
@@ -33,10 +39,15 @@ public class DepartmentService {
         if (employees.existsByDepartmentIdAndActiveTrue(id))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog has active employees");
         item.deactivate();
+        cache.invalidateAfterCommit("departments");
         return item;
     }
     private Department save(Department item) {
-        try { return repository.saveAndFlush(item); }
+        try {
+            var saved=repository.saveAndFlush(item);
+            cache.invalidateAfterCommit("departments");
+            return saved;
+        }
         catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Name already exists");
         }

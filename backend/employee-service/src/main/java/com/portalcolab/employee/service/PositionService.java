@@ -15,11 +15,17 @@ import org.springframework.web.server.ResponseStatusException;
 public class PositionService {
     private final PositionRepository repository;
     private final com.portalcolab.employee.repository.EmployeeRepository employees;
-    public PositionService(PositionRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees) {
+    private final CatalogCache cache;
+    public PositionService(PositionRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees, CatalogCache cache) {
         this.repository = repository;
         this.employees = employees;
+        this.cache = cache;
     }
-    public List<Position> list() { return repository.findAll(Sort.by("name")); }
+    public List<com.portalcolab.employee.dto.CatalogItem> list() {
+        return cache.get("positions",()->repository.findAll(Sort.by("name")).stream()
+            .map(e->new com.portalcolab.employee.dto.CatalogItem(e.getId(),e.getName(),e.isActive())).toList());
+    }
+    @Transactional
     public Position create(String name) { return save(new Position(name)); }
     @Transactional
     public Position rename(UUID id, String name) {
@@ -33,10 +39,15 @@ public class PositionService {
         if (employees.existsByPositionIdAndActiveTrue(id))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog has active employees");
         item.deactivate();
+        cache.invalidateAfterCommit("positions");
         return item;
     }
     private Position save(Position item) {
-        try { return repository.saveAndFlush(item); }
+        try {
+            var saved=repository.saveAndFlush(item);
+            cache.invalidateAfterCommit("positions");
+            return saved;
+        }
         catch (DataIntegrityViolationException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Name already exists");
         }

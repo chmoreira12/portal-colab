@@ -15,7 +15,7 @@ public class DepartmentController {
     private final DepartmentService service;
     public DepartmentController(DepartmentService service) { this.service = service; }
     public record NameRequest(@NotBlank @Size(max=120) String name) {}
-    @GetMapping public List<Department> list() { return service.list(); }
+    @GetMapping public List<com.portalcolab.employee.dto.CatalogItem> list() { return service.list(); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public Department create(@Valid @RequestBody NameRequest request) { return service.create(request.name()); }
     @PutMapping("/{id}")
