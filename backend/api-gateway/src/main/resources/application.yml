@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 15s
+          routes:
+            - id: identity
+              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/auth/**
+            - id: employee
+              uri: ${EMPLOYEE_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/admin/departments,/api/admin/departments/**,/api/admin/positions,/api/admin/positions/**,/api/admin/employees,/api/admin/employees/**,/api/employees/me,/api/employees/team
+            - id: request
+              uri: ${REQUEST_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/requests,/api/requests/**
+            - id: notification
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/notifications,/api/notifications/**
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowed-origins:
+                  - "${PORTAL_WEB_ORIGIN:http://localhost:4200}"
+                allowed-methods: [GET, POST, PUT, OPTIONS]
+                allowed-headers: [Authorization, Content-Type]
+                allow-credentials: false
+                max-age: 600
+server:
+  port: 8080
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
