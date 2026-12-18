@@ -3,15 +3,10 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { CreateRequest, PortalRequest, RequestApi, RequestType } from '../core/request-api.service';
 import { RequestDetailsComponent } from './request-details.component';
 import { apiError } from '../core/api-error';
+import { vacationError, leaveError } from '../core/request-rules';
 
 const splits = {'30':[30], '20+10':[20,10], '15+15':[15,15], '10+10+10':[10,10,10]} as const;
 type Split = keyof typeof splits;
-
-function inclusiveEnd(start:string, days:number):string {
-  const date = new Date(start+'T00:00:00Z');
-  date.setUTCDate(date.getUTCDate()+days-1);
-  return date.toISOString().slice(0,10);
-}
 
 @Component({
   imports:[ReactiveFormsModule,RequestDetailsComponent],
@@ -100,18 +95,12 @@ export class RequestsComponent {
     if (value.type==='VACATION') {
       const periods=this.lengths.map((days,index)=>({startDate:value.starts[index],days}));
       const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-      if (periods.some(period=>!period.startDate || period.startDate<=today)) {
-        this.error.set('Informe datas futuras para todos os períodos.');return;
-      }
-      const sorted=[...periods].sort((a,b)=>a.startDate.localeCompare(b.startDate));
-      if (sorted.some((period,index)=>index>0 && period.startDate<=inclusiveEnd(sorted[index-1].startDate,sorted[index-1].days))) {
-        this.error.set('Os períodos de férias não podem se sobrepor.');return;
-      }
+      const validation=vacationError(periods,today);
+      if(validation) {this.error.set(validation);return;}
       input={type:'VACATION',vacationPeriods:periods};
     } else {
-      if (!value.startDate || !value.endDate || value.endDate<value.startDate || !value.justification.trim() || value.justification.length>500) {
-        this.error.set('Informe um intervalo válido e uma justificativa de até 500 caracteres.');return;
-      }
+      const validation=leaveError(value.startDate,value.endDate,value.justification);
+      if(validation) {this.error.set(validation);return;}
       input={type:value.type,startDate:value.startDate,endDate:value.endDate,justification:value.justification.trim()};
     }
     this.busy.set(true);
