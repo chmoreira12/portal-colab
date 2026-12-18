@@ -10,6 +10,24 @@ import { apiError } from '../core/api-error';
   template:`
     <h1>Usuários</h1>
     <section class="panel">
+      @if(editing(); as person) {
+        <h2>Editar vínculo de {{person.fullName}}</h2>
+        <form [formGroup]="assignment" (ngSubmit)="saveAssignment()">
+          <fieldset class="field-grid" [disabled]="busy()">
+            <label class="field">Setor<select formControlName="departmentId">
+              @for(item of departments(); track item.id) { <option [value]="item.id">{{item.name}}</option> }
+            </select></label>
+            <label class="field">Cargo<select formControlName="positionId">
+              @for(item of positions(); track item.id) { <option [value]="item.id">{{item.name}}</option> }
+            </select></label>
+          </fieldset>
+          <p>Ao mudar de setor, o acesso aos requerimentos passa a seguir a equipe atual.</p>
+          <div class="actions">
+            <button class="primary" [disabled]="busy() || assignment.invalid">Salvar vínculo</button>
+            <button class="secondary" type="button" [disabled]="busy()" (click)="cancelEdit()">Cancelar</button>
+          </div>
+        </form>
+      } @else {
       <h2>{{attempt() ? 'Concluir cadastro' : 'Novo profissional'}}</h2>
       @if (attempt()) {
         <p class="muted">Os dados do cadastro foram fixados para repetir a operação com o mesmo identificador. Informe a senha temporária novamente se necessário.</p>
@@ -41,11 +59,12 @@ import { apiError } from '../core/api-error';
           <button class="secondary" type="button" (click)="cancel()" [disabled]="busy()">Limpar</button>
         </div>
       </form>
+      }
       @if (error()) { <p class="error" role="alert">{{error()}}</p> }
       @if (message()) { <p class="success" role="status">{{message()}}</p> }
     </section>
     <section class="panel">
-      <div class="toolbar"><h2>Profissionais cadastrados</h2><button class="secondary" (click)="load()" [disabled]="busy()">Atualizar</button></div>
+      <div class="toolbar"><h2>Profissionais cadastrados</h2><button class="secondary" (click)="load()" [disabled]="busy() || !!editing()">Atualizar</button></div>
       @if (busy()) { <p role="status">Processando…</p> }
       @if (!employees().length && !busy() && !error()) { <p>Nenhum profissional cadastrado.</p> }
       @if (employees().length) {
@@ -59,9 +78,10 @@ import { apiError } from '../core/api-error';
               <td>{{!employee.active ? 'Inativo' : employee.provisioned ? 'Ativo' : 'Cadastro pendente'}}</td>
               <td>
                 @if (employee.active && !employee.provisioned) {
-                  <button class="secondary" (click)="resume(employee)" [disabled]="busy() || !!attempt()">Concluir cadastro</button>
+                  <button class="secondary" (click)="resume(employee)" [disabled]="busy() || !!attempt() || !!editing()">Concluir cadastro</button>
                 } @else if (employee.active) {
-                  <button class="danger" (click)="deactivate(employee)" [disabled]="busy()">Desativar</button>
+                  <button class="secondary" (click)="edit(employee)" [disabled]="busy() || !!editing() || !!attempt()">Editar vínculo</button>
+                  <button class="danger" (click)="deactivate(employee)" [disabled]="busy() || !!editing()">Desativar</button>
                 }
               </td>
             </tr>
@@ -84,6 +104,45 @@ export class EmployeesComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly message = signal('');
+  readonly editing=signal<EmployeeProfile|null>(null);
+  readonly assignment=this.fb.group({
+    departmentId:['',Validators.required],
+    positionId:['',Validators.required]
+  });
+
+  edit(person:EmployeeProfile):void {
+    this.error.set('');
+    this.message.set('');
+    this.editing.set(person);
+    this.assignment.reset({departmentId:person.departmentId,positionId:person.positionId});
+    window.scrollTo({top:0});
+  }
+
+  cancelEdit():void {
+    this.editing.set(null);
+    this.error.set('');
+  }
+
+  saveAssignment():void {
+    const person=this.editing();
+    if(!person || this.busy() || this.assignment.invalid) return;
+    const {departmentId,positionId}=this.assignment.getRawValue();
+    this.busy.set(true);
+    this.error.set('');
+    this.api.reassign(person,departmentId,positionId).subscribe({
+      next: updated=>{
+        this.upsert(updated);
+        this.cancelEdit();
+        this.message.set('Vínculo salvo.');
+        this.busy.set(false);
+      },
+      error: error=>{
+        this.error.set(apiError(error,'Confira se o cadastro mudou ou se o setor já tem gerente. Cancele a edição e atualize a lista.'));
+        this.busy.set(false);
+      }
+    });
+  }
+
   readonly form = this.fb.group({
     fullName:['', [Validators.required, Validators.maxLength(150)]],
     email:['', [Validators.required, Validators.email, Validators.maxLength(254)]],

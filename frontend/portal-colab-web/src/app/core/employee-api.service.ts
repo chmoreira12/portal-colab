@@ -49,6 +49,11 @@ export class EmployeeApi {
   summary() { return this.http.get<AdminSummary>('/api/admin/employees/summary'); }
   list() { return this.http.get<EmployeeProfile[]>('/api/admin/employees'); }
   register(input: CreateEmployee) { return this.http.post<EmployeeProfile>('/api/admin/employees', input); }
+  reassign(employee:EmployeeProfile, departmentId:string, positionId:string) {
+    return this.http.put<EmployeeProfile>('/api/admin/employees/'+employee.id+'/assignment',{
+      departmentId,positionId,previousDepartmentId:employee.departmentId,previousPositionId:employee.positionId
+    });
+  }
   deactivate(id: string) { return this.http.put<EmployeeProfile>('/api/admin/employees/' + id + '/deactivate', null); }
 
   me() { return this.http.get<EmployeeProfile>('/api/employees/me'); }
