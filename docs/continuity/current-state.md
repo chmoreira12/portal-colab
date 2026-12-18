@@ -36,4 +36,6 @@ O [CI 50297429417](https://github.com/chmoreira12/portal-colab/actions/runs/5029
 
 O teste de navegador em ec74b145c0156b1df9f11eb8f0333124a6f2e918 usa sessões separadas para colaborador e gerente. Simula perda da resposta após o envio de férias de 20 + 10 dias e confere a chave e o ID no reenvio. Verifica parecer obrigatório, aprovação e histórico nas duas sessões. O provisionamento é feito pela API. A reprovação pela interface e o reenvio após sair da tela ficam fora desse cenário. Consulte a execução do GitHub Actions do commit de documentação para o resultado do lote.
 
-Próxima etapa sugerida é observabilidade. Férias fictícias sem saldo anual ou validação entre requerimentos distintos. Não expor portas internas publicamente.
+O commit 3284d599ae965d8ee1fc7b73796a29902fccff79 acrescenta a verificação do Prometheus ao job end-to-end com Compose. O overlay opcional compose.metrics.yaml coleta métricas dos cinco serviços pela porta interna 9091. O fluxo padrão e o kind mantêm a exposição anterior do Actuator. Consulte o README e o CI deste lote para verificar a coleta.
+
+Próximo passo sugerido é provisionar o Grafana com painel local. Férias fictícias sem saldo anual ou validação entre requerimentos distintos. Não expor portas internas publicamente.

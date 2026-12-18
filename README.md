@@ -110,3 +110,16 @@ python3 -m venv /tmp/portal-browser-env
 ```
 
 O GitHub Actions testa login, cadastro de setor, auditoria, publicação e download de PDF, desativação e saída pelo Chromium com Compose e repete o teste de API no kind. O Jenkinsfile mantém o teste de API com Compose. As dependências de sistema do Chromium podem ser instaladas com a opção `--with-deps` do Playwright.
+
+## Métricas locais
+
+Com o mesmo `.env` da execução completa, use a sobreposição opcional abaixo na raiz do projeto.
+
+```bash
+docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml up --build -d --wait --wait-timeout 360
+python3 scripts/check_metrics.py
+```
+
+Abra [Prometheus](http://127.0.0.1:9090) e consulte `up{job="portal"}` ou `sum by (service) (jvm_memory_used_bytes{job="portal",area="heap"})`. A coleta ocorre a cada 10 segundos com retenção de seis horas. O script verifica a coleta de métricas de JVM nos cinco serviços e espera HTTP 404 para /actuator/prometheus na porta 8080.
+
+Com essa opção, o Actuator muda para a porta 9091 interna de cada contêiner, inclusive a verificação de saúde. Os endpoints de métricas não exigem autenticação na rede do Compose. Use apenas em desenvolvimento local confiável. A interface do Prometheus fica vinculada ao loopback. Para encerrar, execute `docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml down`.
