@@ -103,6 +103,18 @@ jobs:
       - if: always()
         run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml down -v
 
+      - name: Start isolated demo and verify restart with the same users
+        run: |
+          python3 scripts/demo.py up --no-build
+          python3 scripts/demo.py down
+          python3 scripts/demo.py up --no-build
+          python3 scripts/demo.py check
+          python3 scripts/demo_load.py
+      - name: Remove only the disposable demo project
+        if: always()
+        run: |
+          if [ -f .env.demo ]; then python3 scripts/demo.py reset --confirm; fi
+
   kubernetes:
     runs-on: ubuntu-latest
     timeout-minutes: 30
