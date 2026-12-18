@@ -4,4 +4,11 @@
   <groupId>com.portalcolab</groupId><artifactId>portal-colab</artifactId><version>0.1.0-SNAPSHOT</version><packaging>pom</packaging>
   <properties><java.version>21</java.version></properties>
   <modules><module>backend/identity-service</module><module>backend/employee-service</module><module>backend/request-service</module><module>backend/notification-service</module><module>backend/api-gateway</module></modules>
+  <dependencies>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-registry-prometheus</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+  </dependencies>
 </project>

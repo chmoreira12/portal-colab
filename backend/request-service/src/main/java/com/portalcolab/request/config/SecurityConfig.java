@@ -26,7 +26,8 @@ public class SecurityConfig {
         var filter = new OncePerRequestFilter() {
             @Override
             protected boolean shouldNotFilter(HttpServletRequest request) {
-                return "/actuator/health".equals(request.getRequestURI().substring(request.getContextPath().length()));
+                String path = request.getRequestURI().substring(request.getContextPath().length());
+                return "/actuator/health".equals(path) || "/actuator/prometheus".equals(path);
             }
             @Override
             protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -52,7 +53,7 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .addFilterBefore(filter, AnonymousAuthenticationFilter.class)
             .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/actuator/health").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
                 .requestMatchers("/api/requests/**").hasAnyRole("ADMIN","MANAGER","COLLABORATOR")
                 .anyRequest().denyAll())
             .build();
