@@ -25,6 +25,7 @@ def review(browser):
     page.goto("http://127.0.0.1:8085/")
     expect(page.locator(".swagger-ui .opblock")).to_have_count(37)
     page.locator(".opblock-summary").first.click()
+    expect(page.locator(".opblock.is-open .responses-table")).to_be_visible()
     expect(page.locator(".try-out")).to_have_count(0)
     page.screenshot(path="review/swagger.png")
     page.close()
