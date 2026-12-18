@@ -67,9 +67,11 @@ jobs:
           echo "::add-mask::$key"
           echo "PORTAL_JWT_SECRET=$key" >> "$GITHUB_ENV"
       - name: Build application images
-        run: docker compose -f compose.yaml -f compose.apps.yaml build
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml build
       - name: Start full stack
-        run: docker compose -f compose.yaml -f compose.apps.yaml up -d --wait --wait-timeout 360
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml up -d --wait --wait-timeout 360
+      - name: Verify Prometheus targets and gateway isolation
+        run: python3 scripts/check_metrics.py
       - name: Install browser test dependencies
         run: |
           python3 -m venv "$RUNNER_TEMP/browser"
@@ -78,9 +80,9 @@ jobs:
       - name: API and Chromium flows through nginx and gateway
         run: "$RUNNER_TEMP/browser/bin/python scripts/browser_e2e.py"
       - if: failure()
-        run: docker compose -f compose.yaml -f compose.apps.yaml logs --tail=100
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml logs --tail=100
       - if: always()
-        run: docker compose -f compose.yaml -f compose.apps.yaml down -v
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml down -v
 
   kubernetes:
     runs-on: ubuntu-latest
