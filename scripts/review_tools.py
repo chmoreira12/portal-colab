@@ -6,6 +6,10 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def capture(page, url, name, expected):
+    page.on("pageerror", lambda error: print(name, "JavaScript:", error))
+    page.on("requestfailed", lambda request: print(name, request.url.split("?")[0], request.failure))
+    page.on("response", lambda response: print(name, response.status, response.url.split("?")[0])
+            if response.status >= 400 else None)
     page.goto(url)
     try:
         for label in expected:
@@ -31,14 +35,14 @@ def review(browser):
     page.close()
 
     page = browser.new_page(viewport={"width": 1600, "height": 1450})
-    login = page.request.post("http://127.0.0.1:3000/login", data={
+    login = page.request.post("http://localhost:3000/login", data={
         "user": "admin", "password": os.environ["GRAFANA_ADMIN_PASSWORD"]
     })
     assert login.ok, login.status
-    dashboard = page.request.get("http://127.0.0.1:3000/api/dashboards/uid/portal-services")
+    dashboard = page.request.get("http://localhost:3000/api/dashboards/uid/portal-services")
     assert dashboard.ok, dashboard.status
     path = dashboard.json()["meta"]["url"]
-    capture(page, "http://127.0.0.1:3000" + path + "?from=now-5m&to=now",
+    capture(page, "http://localhost:3000" + path + "?from=now-5m&to=now",
             "grafana", ["Coleta por serviço", "Threads ativas da JVM"])
 
     page = browser.new_page(viewport={"width": 1500, "height": 950})
@@ -50,7 +54,9 @@ def review(browser):
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         expect.set_options(timeout=30000)
-        browser = playwright.chromium.launch()
+        # Grafana needs a recent browser. Use the stable Chrome on the Ubuntu runner.
+        browser = playwright.chromium.launch(channel="chrome")
+        print("Chrome", browser.version)
         try:
             review(browser)
         finally:
