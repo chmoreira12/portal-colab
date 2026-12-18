@@ -60,6 +60,14 @@ function currentMonth():Month {
     .day { min-height:90px;padding:8px;border-right:1px solid #dde4eb;border-top:1px solid #dde4eb;overflow-wrap:anywhere; }
     .day.empty { background:#f4f6fa; } .day.has-period { background:#edf7f3; }
     .period { display:block;font-size:12px;color:#17673c;margin-top:4px; }
+    @media(max-width:760px) {
+      .calendar { min-width:0;grid-template-columns:repeat(7,minmax(0,1fr)); }
+      .weekday,.day { padding:6px 0;text-align:center;font-size:12px; }
+      .day { min-height:44px; }
+      .day.has-period { background:#cbefdf;color:#135636; }
+      .period { font-size:0;margin:0; }
+      .period::before { content:'';display:inline-block;background:#17673c;width:6px;height:6px;border-radius:50%; }
+    }
     .period-heading { margin-top:24px; }
   `]
 })
