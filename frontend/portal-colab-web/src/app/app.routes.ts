@@ -10,6 +10,7 @@ import { CatalogComponent } from './pages/catalog.component';
 import { EmployeesComponent } from './pages/employees.component';
 import { RequestsComponent } from './pages/requests.component';
 import { ReceivedRequestsComponent } from './pages/received-requests.component';
+import { NotificationsComponent } from './pages/notifications.component';
 import { PlaceholderComponent } from './pages/placeholder.component';
 import { Role } from './core/auth.service';
 
@@ -27,7 +28,7 @@ export const routes:Routes=[
     {path:'users',component:EmployeesComponent,canActivate:[roleGuard],data:{roles:['ADMIN']}},{path:'departments',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'departments'}},
     {path:'positions',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'positions'}},
     page('documents','Documentos'),page('announcements','Comunicados'),page('calendar','Calendário',['MANAGER','COLLABORATOR']),
-    page('audit','Auditoria',['ADMIN']),page('notifications','Notificações'),page('settings','Configurações')
+    page('audit','Auditoria',['ADMIN']),{path:'notifications',component:NotificationsComponent},page('settings','Configurações')
   ]},
   {path:'**',redirectTo:''}
 ];
