@@ -24,7 +24,7 @@ public class RequestService {
         this.employees=employees;
         this.events=events;
     }
-    private EmployeeContext professional(CurrentIdentity identity,String bearer) {
+    EmployeeContext professional(CurrentIdentity identity,String bearer) {
         if (!"MANAGER".equals(identity.role()) && !"COLLABORATOR".equals(identity.role()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         return employees.current(identity,bearer);

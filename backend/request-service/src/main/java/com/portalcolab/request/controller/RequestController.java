@@ -3,6 +3,7 @@ package com.portalcolab.request.controller;
 import com.portalcolab.request.dto.*;
 import com.portalcolab.request.integration.CurrentIdentity;
 import com.portalcolab.request.service.RequestService;
+import com.portalcolab.request.service.RequestSubmission;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -13,12 +14,21 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/requests")
 public class RequestController {
     private final RequestService service;
-    public RequestController(RequestService service) { this.service=service; }
+    private final RequestSubmission submissions;
+    public RequestController(RequestService service, RequestSubmission submissions) {
+        this.service=service;
+        this.submissions=submissions;
+    }
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public RequestResponse submit(@AuthenticationPrincipal CurrentIdentity identity,
+        @RequestHeader(value="Idempotency-Key", required=false) String key,
         @RequestHeader("Authorization") String authorization,@Valid @RequestBody CreateRequest request) {
-        return service.submit(identity,authorization.substring(7),request);
+        String bearer = authorization.substring(7);
+        if (key == null) return service.submit(identity,bearer,request);
+        if (!key.matches("(?i)[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return submissions.submit(identity,bearer,request,java.util.UUID.fromString(key));
     }
     @GetMapping("/mine")
     public List<RequestResponse> mine(@AuthenticationPrincipal CurrentIdentity identity,
