@@ -21,6 +21,16 @@ python3 scripts/demo.py
 
 A primeira execução compila as imagens, cria o projeto Compose `portal-colab-demo` e prepara os dados pela API. Acesse [o portal](http://127.0.0.1:4200) com as credenciais exibidas no terminal. Guarde o arquivo local `.env.demo` em sigilo. O script já conclui a troca inicial de senha. Se trocar uma senha pela interface, o arquivo não é atualizado automaticamente.
 
+Em uma **demonstração nova**, use as contas fictícias abaixo. As senhas são públicas e só devem ser usadas na demonstração em loopback. Não exponha a pilha à rede nem reutilize essas senhas. O banco, a chave JWT e o bootstrap continuam com valores aleatórios.
+
+| Perfil | Login | Senha |
+| --- | --- | --- |
+| Administrador | `admin@example.test` | `admin-portal` |
+| Gerente | `gerente@example.test` | `gerente-portal` |
+| Colaborador | `colaborador@example.test` | `colaborador-portal` |
+
+Se já tiver uma demonstração, o script preserva o banco e as senhas anteriores. Consulte `python3 scripts/demo.py accounts` em um terminal privado. Para usar as novas senhas sem perder dados, altere-as pelo portal em cada conta. O comando `check` e a medição de leituras utilizam as senhas do arquivo local.
+
 1. Entre como **colaborador**, abra o histórico e consulte o parecer da solicitação rejeitada. Confira as férias aprovadas no calendário, avançando um mês se necessário.
 2. Em outra aba, entre como **gerente**. Abra os recebidos e decida o pedido pendente da equipe com um parecer. Volte à aba do colaborador e consulte o histórico e as notificações. A entrega via Kafka pode levar alguns segundos.
 3. Como **administrador**, analise o pedido do gerente. Publique um comunicado ou um PDF fictício e consulte a auditoria. Confira a publicação na conta do colaborador.
@@ -47,7 +57,7 @@ docker run --rm -p 127.0.0.1:8085:8080 \
   -e SUPPORTED_SUBMIT_METHODS='[]' swaggerapi/swagger-ui:v5.17.14
 ```
 
-O Nginx limita o login por endereço a uma requisição por segundo com rajada de 15. O gateway também limita cada conexão de origem por endereço a 60 tentativas por minuto por instância. Clientes atrás do mesmo proxy compartilham essa cota. Em caso de HTTP 429, aguarde antes de tentar novamente. PDFs de até 5 MiB passam por leitura com PDFBox e precisam ter páginas e estar sem criptografia. Essa verificação não detecta malware.
+O Nginx limita o login por endereço a uma requisição por segundo com rajada de 15. O gateway também limita cada endereço de origem direta a 60 tentativas por minuto por instância. Clientes atrás do mesmo proxy compartilham essa cota. Em caso de HTTP 429, aguarde antes de tentar novamente. PDFs de até 5 MiB passam por leitura com PDFBox e precisam ter páginas e estar sem criptografia. Essa verificação não detecta malware.
 
 ## Execução completa com Docker Compose
 
@@ -112,7 +122,7 @@ Antes de iniciar o Identity Service, preencha PORTAL_JWT_SECRET no .env (gere co
 
 O GitHub Actions executa testes e build Maven/Angular, verifica a configuração do Compose e constrói e inicializa a pilha completa em um ambiente descartável. O script `scripts/e2e.py` utiliza Python 3 sem dependências externas e chama as APIs reais através do Nginx e do gateway. Ele altera a senha inicial do administrador, cria contas fictícias e modifica dados: use-o **somente** em uma pilha nova e descartável, com credenciais de bootstrap próprias desse ambiente.
 
-O `Jenkinsfile` verifica o backend, o frontend e o fluxo de API em um agente Linux isolado com Java 21, Maven, Node 22, Docker/Compose v2, Python 3 e OpenSSL. Gera credenciais descartáveis, executa os testes e encerra a pilha removendo somente seus volumes. A execução em um servidor Jenkins ainda precisa ser validada.
+O `Jenkinsfile` verifica o backend, o frontend e o fluxo de API em um agente Linux isolado com Java 21, Maven, Node 22, Docker/Compose v2, Python 3 e OpenSSL. Gera credenciais descartáveis, executa os testes e encerra a pilha removendo somente seus volumes. O workflow [Jenkins](.github/workflows/jenkins.yml) inicia um controlador temporário restrito ao loopback em um runner descartável. Executa o Jenkinsfile da revisão em teste e retorna o resultado da pipeline. Pode ser acionado manualmente em Actions e roda automaticamente na main quando a configuração do Jenkins muda.
 
 ## Kubernetes local com kind
 
