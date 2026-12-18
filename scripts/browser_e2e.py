@@ -1,0 +1,45 @@
+"""Run the API suite and reuse its disposable account in a real browser."""
+from playwright.sync_api import expect, sync_playwright
+
+import e2e
+
+
+def browser_flow(page):
+    page.goto(e2e.BASE + "/audit")
+    expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
+    page.locator('input[autocomplete="username"]').fill(e2e.ADMIN_EMAIL)
+    page.locator('input[autocomplete="current-password"]').fill(e2e.FINAL)
+    page.get_by_role("button", name="Entrar").click()
+    menu = page.get_by_role("navigation", name="Menu principal")
+    expect(menu).to_be_visible()
+    expect(menu.get_by_role("link", name="Minha equipe")).to_have_count(0)
+    menu.get_by_role("link", name="Setores").click()
+    name = "Browser-" + e2e.RUN
+    field = page.get_by_label("Nome", exact=True)
+    field.fill(name)
+    page.get_by_role("button", name="Cadastrar").click()
+    row = page.get_by_role("row").filter(has_text=name)
+    row.get_by_role("button", name="Renomear").click()
+    field.fill(name + "-edited")
+    page.get_by_role("button", name="Salvar alteração").click()
+    expect(page.get_by_role("cell", name=name + "-edited", exact=True)).to_be_visible()
+    menu.get_by_role("link", name="Auditoria").click()
+    expect(page.locator("tbody tr").first).to_contain_text("Setor renomeado")
+    expect(page.get_by_role("cell", name="Vínculo alterado")).to_be_visible()
+    page.get_by_role("button", name="Sair").click()
+    expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
+    page.go_back()
+    expect(page.get_by_role("navigation")).to_have_count(0)
+    expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
+
+
+if __name__ == "__main__":
+    e2e.main()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            expect.set_options(timeout=15000)
+            browser_flow(browser.new_page(viewport={"width": 1440, "height": 960}))
+            print("Chromium passed: guards, login, catalog, audit and logout.")
+        finally:
+            browser.close()
