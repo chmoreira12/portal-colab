@@ -11,6 +11,7 @@ import { EmployeesComponent } from './pages/employees.component';
 import { RequestsComponent } from './pages/requests.component';
 import { ReceivedRequestsComponent } from './pages/received-requests.component';
 import { NotificationsComponent } from './pages/notifications.component';
+import { ReportsComponent } from './pages/reports.component';
 import { PlaceholderComponent } from './pages/placeholder.component';
 import { Role } from './core/auth.service';
 
@@ -24,7 +25,7 @@ export const routes:Routes=[
     {path:'',component:HomeComponent},
     {path:'profile',component:ProfileComponent},{path:'requests',component:RequestsComponent,canActivate:[roleGuard],data:{roles:['MANAGER','COLLABORATOR']}},
     {path:'received',component:ReceivedRequestsComponent,canActivate:[roleGuard],data:{roles:['MANAGER','ADMIN']}},
-    {path:'team',component:TeamComponent,canActivate:[roleGuard],data:{roles:['MANAGER']}},page('reports','Relatórios',['MANAGER']),
+    {path:'team',component:TeamComponent,canActivate:[roleGuard],data:{roles:['MANAGER']}},{path:'reports',component:ReportsComponent,canActivate:[roleGuard],data:{roles:['MANAGER']}},
     {path:'users',component:EmployeesComponent,canActivate:[roleGuard],data:{roles:['ADMIN']}},{path:'departments',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'departments'}},
     {path:'positions',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'positions'}},
     page('documents','Documentos'),page('announcements','Comunicados'),page('calendar','Calendário',['MANAGER','COLLABORATOR']),
