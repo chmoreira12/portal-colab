@@ -1,0 +1,41 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="portal",service="employee-service"}'
+        values: '1 0 0 0 1'
+      - series: 'up{job="portal",service="api-gateway"}'
+        values: '1 0 1 1 1'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PortalScrapeFailed
+        exp_alerts: []
+      - eval_time: 1m30s
+        alertname: PortalScrapeFailed
+        exp_alerts:
+          - exp_labels: {job: portal, service: employee-service, severity: warning}
+            exp_annotations:
+              summary: Falha na coleta de employee-service por pelo menos um minuto
+      - eval_time: 2m
+        alertname: PortalScrapeFailed
+        exp_alerts: []
+  - interval: 30s
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="portal",service="request-service",status="500",uri="/api/requests"}'
+        values: '0+15x8'
+      - series: 'http_server_requests_seconds_count{job="portal",service="api-gateway",status="403",uri="/api/auth/me"}'
+        values: '0+30x8'
+      - series: 'http_server_requests_seconds_count{job="portal",service="identity-service",status="503",uri="/actuator/health"}'
+        values: '0+30x8'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: PortalServerErrors
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: PortalServerErrors
+        exp_alerts:
+          - exp_labels: {service: request-service, severity: warning}
+            exp_annotations:
+              summary: Erros HTTP 5xx persistentes em request-service
