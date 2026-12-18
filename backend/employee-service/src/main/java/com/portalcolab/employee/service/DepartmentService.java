@@ -35,7 +35,7 @@ public class DepartmentService {
     }
     @Transactional
     public Department rename(UUID id, String name) {
-        var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var item = repository.findForUpdateById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         String previous=item.getName();
         item.rename(name);
         if (!previous.equals(item.getName())) audit.record("DEPARTMENT_RENAMED",id);
@@ -43,7 +43,7 @@ public class DepartmentService {
     }
     @Transactional
     public Department deactivate(UUID id) {
-        var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var item = repository.findForUpdateById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (employees.existsByDepartmentIdAndActiveTrue(id))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog has active employees");
         if (item.isActive()) audit.record("DEPARTMENT_DEACTIVATED",id);

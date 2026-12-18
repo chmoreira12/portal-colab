@@ -14,4 +14,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     long countByActiveTrueAndProvisionedTrue();
     long countByActiveTrueAndProvisionedFalse();
     long countByActiveFalse();
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    java.util.Optional<Employee> findForUpdateById(UUID id);
 }

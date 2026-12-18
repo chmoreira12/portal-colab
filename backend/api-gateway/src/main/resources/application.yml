@@ -16,7 +16,7 @@ spring:
             - id: employee
               uri: ${EMPLOYEE_SERVICE_URL:http://localhost:8082}
               predicates:
-                - Path=/api/admin/audit,/api/admin/departments,/api/admin/departments/**,/api/admin/positions,/api/admin/positions/**,/api/admin/employees,/api/admin/employees/summary,/api/admin/employees/{id}/deactivate,/api/employees/me,/api/employees/team,/api/announcements,/api/admin/announcements,/api/admin/announcements/{id}/deactivate,/api/documents,/api/documents/{id}/download,/api/admin/documents,/api/admin/documents/{id}/deactivate
+                - Path=/api/admin/audit,/api/admin/departments,/api/admin/departments/**,/api/admin/positions,/api/admin/positions/**,/api/admin/employees,/api/admin/employees/summary,/api/admin/employees/{id}/assignment,/api/admin/employees/{id}/deactivate,/api/employees/me,/api/employees/team,/api/announcements,/api/admin/announcements,/api/admin/announcements/{id}/deactivate,/api/documents,/api/documents/{id}/download,/api/admin/documents,/api/admin/documents/{id}/deactivate
             - id: request
               uri: ${REQUEST_SERVICE_URL:http://localhost:8083}
               predicates:

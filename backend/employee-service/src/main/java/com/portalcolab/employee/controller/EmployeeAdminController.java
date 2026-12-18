@@ -21,6 +21,10 @@ public class EmployeeAdminController {
             @RequestHeader("Authorization") String authorization) {
         return registration.register(request,authorization.substring(7));
     }
+    @PutMapping("/{id}/assignment")
+    public EmployeeResponse reassign(@PathVariable UUID id,@Valid @RequestBody AssignmentRequest input) {
+        return profiles.reassign(id,input);
+    }
     @PutMapping("/{id}/deactivate")
     public EmployeeResponse deactivate(@PathVariable UUID id,@RequestHeader("Authorization") String authorization) {
         return registration.deactivate(id,authorization.substring(7));

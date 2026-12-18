@@ -34,6 +34,10 @@ public class Employee {
     public Position getPosition() { return position; }
     public boolean isProvisioned() { return provisioned; }
     public boolean isActive() { return active; }
+    public void reassign(Department department,Position position) {
+        this.department=department;
+        this.position=position;
+    }
     public void deactivate() { active=false; }
     public void markProvisioned() { provisioned=true; }
 }

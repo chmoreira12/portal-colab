@@ -51,7 +51,7 @@ class GatewayRoutingTest {
                 .isEqualTo(service+"|"+path+"|Bearer sample"));
     }
     @Test void documentRoutesAreExplicitlyExposed() {
-        for(String path:new String[]{"/api/admin/audit","/api/documents","/api/documents/document-id/download","/api/admin/documents"}) {
+        for(String path:new String[]{"/api/admin/employees/test/assignment","/api/admin/audit","/api/documents","/api/documents/document-id/download","/api/admin/documents"}) {
             client.get().uri(path).header("Authorization","Bearer sample").exchange().expectStatus().isOk()
                 .expectBody(String.class).isEqualTo("employee|"+path+"|Bearer sample");
         }

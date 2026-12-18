@@ -35,7 +35,7 @@ public class PositionService {
     }
     @Transactional
     public Position rename(UUID id, String name) {
-        var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var item = repository.findForUpdateById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         String previous=item.getName();
         item.rename(name);
         if (!previous.equals(item.getName())) audit.record("POSITION_RENAMED",id);
@@ -43,7 +43,7 @@ public class PositionService {
     }
     @Transactional
     public Position deactivate(UUID id) {
-        var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var item = repository.findForUpdateById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (employees.existsByPositionIdAndActiveTrue(id))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog has active employees");
         if (item.isActive()) audit.record("POSITION_DEACTIVATED",id);

@@ -4,6 +4,7 @@ import com.portalcolab.employee.dto.*;
 import com.portalcolab.employee.entity.Employee;
 import com.portalcolab.employee.repository.*;
 import java.util.*;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,24 +34,49 @@ public class EmployeeProfileStore {
             if (!e.active()) throw new ResponseStatusException(HttpStatus.CONFLICT,"Employee is inactive");
             return e;
         }
-        var department=departments.findById(r.departmentId()).filter(d->d.isActive())
+        var department=departments.findForUpdateById(r.departmentId()).filter(d->d.isActive())
             .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid department"));
-        var position=positions.findById(r.positionId()).filter(p->p.isActive())
+        var position=positions.findForUpdateById(r.positionId()).filter(p->p.isActive())
             .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid position"));
         audit.record("EMPLOYEE_RESERVED",r.id());
         return EmployeeResponse.from(employees.saveAndFlush(new Employee(r.id(),email,r.fullName().strip(),
             r.cpf(),r.registration().strip(),r.role(),department,position)));
     }
     @Transactional
+    public EmployeeResponse reassign(UUID id,AssignmentRequest input) {
+        var employee=employees.findForUpdateById(id)
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if(!employee.isActive() || !employee.isProvisioned())
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Active provisioned profile required");
+        var current=EmployeeResponse.from(employee);
+        if(!current.departmentId().equals(input.previousDepartmentId())
+            || !current.positionId().equals(input.previousPositionId()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Assignment changed");
+        if(current.departmentId().equals(input.departmentId()) && current.positionId().equals(input.positionId()))
+            return current;
+        var department=departments.findForUpdateById(input.departmentId()).filter(d->d.isActive())
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid department"));
+        var position=positions.findForUpdateById(input.positionId()).filter(p->p.isActive())
+            .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid position"));
+        employee.reassign(department,position);
+        try { employees.flush(); }
+        catch(DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Assignment conflict");
+        }
+        audit.record("EMPLOYEE_REASSIGNED",id);
+        return EmployeeResponse.from(employee);
+    }
+
+    @Transactional
     public EmployeeResponse complete(UUID id) {
-        var e=employees.findById(id).orElseThrow();
+        var e=employees.findForUpdateById(id).orElseThrow();
         if (!e.isProvisioned()) audit.record("EMPLOYEE_REGISTERED",id);
         e.markProvisioned();
         return EmployeeResponse.from(e);
     }
     @Transactional
     public EmployeeResponse deactivate(UUID id) {
-        var e=employees.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var e=employees.findForUpdateById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (e.isActive()) audit.record("EMPLOYEE_DEACTIVATED",id);
         e.deactivate();
         return EmployeeResponse.from(e);
