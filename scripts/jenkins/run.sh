@@ -15,6 +15,16 @@ java -Djenkins.install.runSetupWizard=false -Djava.awt.headless=true \
   -jar "$JENKINS_HOME/jenkins.war" --httpListenAddress=127.0.0.1 --httpPort=0 > "$JENKINS_HOME/startup.log" 2>&1 &
 pid=$!
 for attempt in {1..480}; do
+  if (( attempt % 12 == 0 )); then
+    tail -5 "$JENKINS_HOME/startup.log"
+    if [[ -f "$JENKINS_HOME/jobs/portal/builds/1/log" ]]; then
+      tail -5 "$JENKINS_HOME/jobs/portal/builds/1/log"
+    fi
+  fi
+  if (( attempt >= 60 )) && [[ ! -d "$JENKINS_HOME/jobs/portal/builds/1" ]]; then
+    echo "Jenkins did not start the pipeline within five minutes."
+    break
+  fi
   if [[ -f "$JENKINS_HOME/result" ]]; then
     cat "$JENKINS_HOME/console.log"
     grep -qx SUCCESS "$JENKINS_HOME/result"

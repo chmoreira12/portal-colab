@@ -10,7 +10,14 @@ job.definition = new CpsFlowDefinition(script, true)
 job.save()
 def future = job.scheduleBuild2(0)
 Thread.start {
-    def build = future.get()
-    new File(home, 'console.log').withOutputStream { stream -> build.writeWholeLogTo(stream) }
-    new File(home, 'result').text = build.result.toString() + '\n'
+    def result = 'FAILURE'
+    try {
+        def build = future.get()
+        new File(home, 'console.log').withOutputStream { stream -> build.writeWholeLogTo(stream) }
+        result = build.result.toString()
+    } catch (Exception e) {
+        new File(home, 'console.log').text = e.toString()
+    } finally {
+        new File(home, 'result').text = result + '\n'
+    }
 }
