@@ -1,0 +1,1248 @@
+openapi: 3.0.3
+info:
+  title: Portal Colab
+  version: 1.0.0
+  description: API local do gateway. Use dados fictícios. As rotas /api/admin exigem
+    ADMIN.
+servers:
+- url: http://127.0.0.1:4200
+security:
+- bearer: []
+paths:
+  /api/auth/login:
+    post:
+      tags:
+      - Sessão
+      summary: Entrar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '429':
+          description: Limite de tentativas atingido.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      security: []
+  /api/auth/change-password:
+    post:
+      tags:
+      - Sessão
+      summary: Trocar senha
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+  /api/auth/me:
+    get:
+      tags:
+      - Sessão
+      summary: Consultar conta
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/employees/me:
+    get:
+      tags:
+      - Pessoas
+      summary: Consultar perfil
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/employees/team:
+    get:
+      tags:
+      - Pessoas
+      summary: Consultar equipe do gerente
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamMemberResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/admin/employees:
+    get:
+      tags:
+      - Pessoas
+      summary: Listar profissionais
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmployeeResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+    post:
+      tags:
+      - Pessoas
+      summary: Cadastrar profissional
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEmployeeRequest'
+  /api/admin/employees/summary:
+    get:
+      tags:
+      - Pessoas
+      summary: Consultar indicadores administrativos
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSummary'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/admin/employees/{id}/assignment:
+    put:
+      tags:
+      - Pessoas
+      summary: Alterar setor e cargo
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignmentRequest'
+  /api/admin/employees/{id}/deactivate:
+    put:
+      tags:
+      - Pessoas
+      summary: Desativar profissional
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeeResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/admin/audit:
+    get:
+      tags:
+      - Auditoria
+      summary: Listar operações administrativas
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entry'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: query
+        name: before
+        schema:
+          type: integer
+          format: int64
+  /api/admin/departments:
+    get:
+      tags:
+      - Setores
+      summary: Listar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+    post:
+      tags:
+      - Setores
+      summary: Cadastrar
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameRequest'
+  /api/admin/departments/{id}:
+    put:
+      tags:
+      - Setores
+      summary: Renomear
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameRequest'
+  /api/admin/departments/{id}/deactivate:
+    put:
+      tags:
+      - Setores
+      summary: Desativar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/admin/positions:
+    get:
+      tags:
+      - Cargos
+      summary: Listar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CatalogItem'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+    post:
+      tags:
+      - Cargos
+      summary: Cadastrar
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameRequest'
+  /api/admin/positions/{id}:
+    put:
+      tags:
+      - Cargos
+      summary: Renomear
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameRequest'
+  /api/admin/positions/{id}/deactivate:
+    put:
+      tags:
+      - Cargos
+      summary: Desativar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogItem'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/documents:
+    get:
+      tags:
+      - Documentos
+      summary: Listar publicações ativas
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/admin/documents:
+    get:
+      tags:
+      - Documentos
+      summary: Listar todas as publicações
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+    post:
+      tags:
+      - Documentos
+      summary: Publicar
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+  /api/admin/documents/{id}/deactivate:
+    put:
+      tags:
+      - Documentos
+      summary: Desativar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/announcements:
+    get:
+      tags:
+      - Comunicados
+      summary: Listar publicações ativas
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnnouncementResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/admin/announcements:
+    get:
+      tags:
+      - Comunicados
+      summary: Listar todas as publicações
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnnouncementResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+    post:
+      tags:
+      - Comunicados
+      summary: Publicar
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementInput'
+  /api/admin/announcements/{id}/deactivate:
+    put:
+      tags:
+      - Comunicados
+      summary: Desativar
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/documents/{id}/download:
+    get:
+      tags:
+      - Documentos
+      summary: Baixar PDF
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/requests:
+    post:
+      tags:
+      - Requerimentos
+      summary: Enviar requerimento
+      responses:
+        '201':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRequest'
+  /api/requests/{id}/review:
+    put:
+      tags:
+      - Requerimentos
+      summary: Decidir com parecer
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestResponse'
+        '400':
+          description: Dados inválidos.
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+  /api/requests/mine:
+    get:
+      tags:
+      - Requerimentos
+      summary: Consultar histórico pessoal
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequestResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/requests/mine/summary:
+    get:
+      tags:
+      - Requerimentos
+      summary: Consultar totais pessoais
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequestCount'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/requests/received:
+    get:
+      tags:
+      - Requerimentos
+      summary: Consultar recebidos pelo gerente ou administrador
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequestResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+          default: SUBMITTED
+  /api/requests/received/summary:
+    get:
+      tags:
+      - Requerimentos
+      summary: Consultar totais recebidos
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequestCount'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/notifications:
+    get:
+      tags:
+      - Notificações
+      summary: Consultar notificações
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationResponse'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/notifications/unread-count:
+    get:
+      tags:
+      - Notificações
+      summary: Contar não lidas
+      responses:
+        '200':
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+  /api/notifications/{eventId}/read:
+    put:
+      tags:
+      - Notificações
+      summary: Marcar como lida
+      responses:
+        '204':
+          description: Sucesso
+        '401':
+          description: Credenciais inválidas ou sessão expirada.
+        '403':
+          description: Acesso negado.
+      parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AnnouncementInput:
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+      required:
+      - title
+      - body
+    CreateEmployeeRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        fullName:
+          type: string
+        cpf:
+          type: string
+          pattern: ^[0-9]{11}$
+        registration:
+          type: string
+        role:
+          type: string
+          enum:
+          - MANAGER
+          - COLLABORATOR
+        departmentId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          maxLength: 72
+          minLength: 12
+      required:
+      - id
+      - email
+      - fullName
+      - cpf
+      - registration
+      - role
+      - departmentId
+      - positionId
+      - password
+    AssignmentRequest:
+      type: object
+      properties:
+        departmentId:
+          type: string
+          format: uuid
+        positionId:
+          type: string
+          format: uuid
+        previousDepartmentId:
+          type: string
+          format: uuid
+        previousPositionId:
+          type: string
+          format: uuid
+      required:
+      - departmentId
+      - positionId
+      - previousDepartmentId
+      - previousPositionId
+    TokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+        passwordChangeRequired:
+          type: boolean
+    AdminSummary:
+      type: object
+      properties:
+        activeEmployees:
+          type: integer
+          format: int64
+        pendingEmployees:
+          type: integer
+          format: int64
+        inactiveEmployees:
+          type: integer
+          format: int64
+        activeDepartments:
+          type: integer
+          format: int64
+        activePositions:
+          type: integer
+          format: int64
+    DocumentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        publishedAt:
+          type: string
+          format: date-time
+        deactivatedAt:
+          type: string
+          format: date-time
+          nullable: true
+    NotificationResponse:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+    RequestResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        departmentId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - VACATION
+          - PATERNITY_LEAVE
+          - MATERNITY_LEAVE
+          - HEALTH_LEAVE
+        status:
+          type: string
+          enum:
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/Period'
+        justification:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+        reviewerId:
+          type: string
+          format: uuid
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        opinion:
+          type: string
+          nullable: true
+    Period:
+      type: object
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+    ReviewRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - APPROVED
+          - REJECTED
+        opinion:
+          type: string
+      required:
+      - decision
+      - opinion
+    CatalogItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        active:
+          type: boolean
+    EmployeeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        fullName:
+          type: string
+        cpf:
+          type: string
+        registration:
+          type: string
+        role:
+          type: string
+        departmentId:
+          type: string
+          format: uuid
+        departmentName:
+          type: string
+        positionId:
+          type: string
+          format: uuid
+        positionName:
+          type: string
+        provisioned:
+          type: boolean
+        active:
+          type: boolean
+    AnnouncementResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          maxLength: 72
+          minLength: 1
+      required:
+      - email
+      - password
+    AccountResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+          - ADMIN
+          - MANAGER
+          - COLLABORATOR
+    RequestCount:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - VACATION
+          - PATERNITY_LEAVE
+          - MATERNITY_LEAVE
+          - HEALTH_LEAVE
+        status:
+          type: string
+          enum:
+          - SUBMITTED
+          - APPROVED
+          - REJECTED
+        total:
+          type: integer
+          format: int64
+    TeamMemberResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+        positionName:
+          type: string
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          writeOnly: true
+          maxLength: 72
+          minLength: 1
+        newPassword:
+          type: string
+          format: password
+          writeOnly: true
+          maxLength: 72
+          minLength: 12
+      required:
+      - currentPassword
+      - newPassword
+    CreateRequest:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - VACATION
+          - PATERNITY_LEAVE
+          - MATERNITY_LEAVE
+          - HEALTH_LEAVE
+        vacationPeriods:
+          type: array
+          items:
+            $ref: '#/components/schemas/VacationSelection'
+          maxItems: 3
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        justification:
+          type: string
+      required:
+      - type
+      description: Férias exigem de um a três períodos futuros sem sobreposição, totalizando
+        30 dias. Para licenças, informe startDate, endDate e justification.
+    UnreadCount:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+    NameRequest:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+      - name
+    Entry:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        occurredAt:
+          type: string
+          format: date-time
+        actorId:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+        targetId:
+          type: string
+          format: uuid
+    VacationSelection:
+      type: object
+      properties:
+        startDate:
+          type: string
+          format: date
+        days:
+          type: integer
+          enum:
+          - 10
+          - 15
+          - 20
+          - 30
+      required:
+      - startDate
+      - days
+    Upload:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 150
+        file:
+          type: string
+          format: binary
+          description: PDF sem criptografia, até 5 MiB.
+      required:
+      - title
+      - file
