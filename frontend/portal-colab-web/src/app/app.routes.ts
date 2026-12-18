@@ -4,6 +4,8 @@ import { LoginComponent } from './auth/login.component';
 import { ChangePasswordComponent } from './auth/change-password.component';
 import { ShellComponent } from './layout/shell.component';
 import { HomeComponent } from './pages/home.component';
+import { ProfileComponent } from './pages/profile.component';
+import { TeamComponent } from './pages/team.component';
 import { PlaceholderComponent } from './pages/placeholder.component';
 import { Role } from './core/auth.service';
 
@@ -15,8 +17,8 @@ export const routes:Routes=[
   {path:'change-password',component:ChangePasswordComponent,canActivate:[passwordRequired]},
   {path:'',component:ShellComponent,canActivate:[signedIn],canActivateChild:[signedIn],children:[
     {path:'',component:HomeComponent},
-    page('profile','Meu perfil'),page('requests','Requerimentos',['MANAGER','COLLABORATOR']),
-    page('team','Minha equipe',['MANAGER']),page('reports','Relatórios',['MANAGER']),
+    {path:'profile',component:ProfileComponent},page('requests','Requerimentos',['MANAGER','COLLABORATOR']),
+    {path:'team',component:TeamComponent,canActivate:[roleGuard],data:{roles:['MANAGER']}},page('reports','Relatórios',['MANAGER']),
     page('users','Usuários',['ADMIN']),page('departments','Setores',['ADMIN']),page('positions','Cargos',['ADMIN']),
     page('documents','Documentos'),page('announcements','Comunicados'),page('calendar','Calendário',['MANAGER','COLLABORATOR']),
     page('audit','Auditoria',['ADMIN']),page('notifications','Notificações'),page('settings','Configurações')
