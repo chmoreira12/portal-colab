@@ -54,6 +54,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/employees/me", "/api/employees/request-context").hasAnyRole("COLLABORATOR","MANAGER")
                 .requestMatchers("/api/employees/team").hasRole("MANAGER")
+                .requestMatchers("/api/announcements").hasAnyRole("ADMIN","MANAGER","COLLABORATOR")
                 .anyRequest().denyAll())
             .build();
     }

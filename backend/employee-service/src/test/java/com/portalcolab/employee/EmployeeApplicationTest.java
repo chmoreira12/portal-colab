@@ -96,4 +96,48 @@ class EmployeeApplicationTest {
             .andExpect(jsonPath("$.activeDepartments").value((int)departmentsBefore+1))
             .andExpect(jsonPath("$.activePositions").value((int)positionsBefore+1));
     }
+    @Test
+    @Transactional
+    void announcementsAreVisibleOnlyAfterPublicationAndOnlyAdminsCanManage() throws Exception {
+        var admin=new CurrentIdentity(UUID.randomUUID(),"notice-admin@example.test","ADMIN");
+        var member=new CurrentIdentity(UUID.randomUUID(),"notice-member@example.test","COLLABORATOR");
+        var pending=new CurrentIdentity(UUID.randomUUID(),"notice-pending@example.test","COLLABORATOR");
+        org.mockito.Mockito.when(identities.current("notice-admin")).thenReturn(admin);
+        org.mockito.Mockito.when(identities.current("notice-member")).thenReturn(member);
+        org.mockito.Mockito.when(identities.current("notice-pending")).thenReturn(pending);
+        var department=departments.saveAndFlush(new Department("Notices department"));
+        var position=positions.saveAndFlush(new Position("Notices position"));
+        var profile=new Employee(member.id(),member.email(),"Notice Member","20000000001","N-1","COLLABORATOR",department,position);
+        profile.markProvisioned();
+        employees.saveAndFlush(profile);
+        employees.saveAndFlush(new Employee(pending.id(),pending.email(),"Notice Pending","20000000002","N-2","COLLABORATOR",department,position));
+        String published="/api/announcements", management="/api/admin/announcements";
+        String input="{\"title\":\"Fictitious announcement\",\"body\":\"Internal text\"}";
+        mvc.perform(get(published)).andExpect(status().isUnauthorized());
+        mvc.perform(get(published).header("Authorization","Bearer notice-pending")).andExpect(status().isForbidden());
+        mvc.perform(get(management).header("Authorization","Bearer notice-member")).andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(management)
+            .header("Authorization","Bearer notice-member").contentType("application/json").content(input))
+            .andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(management)
+            .header("Authorization","Bearer notice-admin").contentType("application/json").content("{\"title\":\" \", \"body\":\"text\"}"))
+            .andExpect(status().isBadRequest());
+        var result=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(management)
+            .header("Authorization","Bearer notice-admin").contentType("application/json").content(input))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.active").value(true)).andReturn();
+        String id=com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(),"$.id");
+        mvc.perform(get(published).header("Authorization","Bearer notice-member"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].title").value("Fictitious announcement"));
+        String deactivation=management+"/"+id+"/deactivate";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(deactivation)
+            .header("Authorization","Bearer notice-member")).andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(deactivation)
+            .header("Authorization","Bearer notice-admin")).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(deactivation)
+            .header("Authorization","Bearer notice-admin")).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(get(published).header("Authorization","Bearer notice-member"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(management).header("Authorization","Bearer notice-admin"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].active").value(false));
+    }
 }

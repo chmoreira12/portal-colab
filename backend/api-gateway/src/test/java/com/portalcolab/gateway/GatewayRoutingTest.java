@@ -45,7 +45,7 @@ class GatewayRoutingTest {
             "/api/employees/team","employee","/api/requests/mine","request",
             "/api/admin/employees/summary","employee","/api/requests/mine/summary","request",
             "/api/requests/received/summary","request",
-            "/api/notifications/unread-count","notification").forEach((path,service)->
+            "/api/notifications/unread-count","notification","/api/announcements","employee","/api/admin/announcements","employee").forEach((path,service)->
             client.get().uri(path).header("Authorization","Bearer sample")
                 .exchange().expectStatus().isOk().expectBody(String.class)
                 .isEqualTo(service+"|"+path+"|Bearer sample"));
