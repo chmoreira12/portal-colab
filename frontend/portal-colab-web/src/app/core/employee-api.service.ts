@@ -23,9 +23,25 @@ export interface TeamMember {
   positionName: string;
 }
 
+export interface RegistrationData {
+  id: string;
+  email: string;
+  fullName: string;
+  cpf: string;
+  registration: string;
+  role: ProfessionalRole;
+  departmentId: string;
+  positionId: string;
+}
+export interface CreateEmployee extends RegistrationData { password: string; }
+
 @Injectable({providedIn:'root'})
 export class EmployeeApi {
   private readonly http = inject(HttpClient);
+
+  list() { return this.http.get<EmployeeProfile[]>('/api/admin/employees'); }
+  register(input: CreateEmployee) { return this.http.post<EmployeeProfile>('/api/admin/employees', input); }
+  deactivate(id: string) { return this.http.put<EmployeeProfile>('/api/admin/employees/' + id + '/deactivate', null); }
 
   me() { return this.http.get<EmployeeProfile>('/api/employees/me'); }
   team() { return this.http.get<TeamMember[]>('/api/employees/team'); }
