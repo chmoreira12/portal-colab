@@ -52,4 +52,10 @@ O [CI 50353824603](https://github.com/chmoreira12/portal-colab/actions/runs/5035
 
 O README descreve o projeto Compose isolado, as senhas geradas, os dados de exemplo, a verificação após reinício, 60 leituras concorrentes em quatro clientes e o contrato OpenAPI. O gateway aplica a cota de login em memória por origem direta e por instância. PDFBox não substitui antivírus. O comando de restauração remove apenas os volumes da demonstração. Sem saldo anual ou validação entre requerimentos distintos.
 
-Próxima etapa = executar o roteiro na máquina do usuário e validar os fluxos antes de publicar. Jenkins ainda depende de um agente real. A interface do Swagger UI e a apresentação visual de Grafana e Zipkin não foram validadas neste lote. Sem publicação externa. Não expor portas internas publicamente.
+## Estabilização da versão local
+
+O [Jenkins 50357759194](https://github.com/chmoreira12/portal-colab/actions/runs/50357759194) passou com o Jenkinsfile, npm ci e a versão 1.0.0. O [CI 50358334115](https://github.com/chmoreira12/portal-colab/actions/runs/50358334115) aprovou backend, frontend, infraestrutura e kind. O build Docker do teste de ponta a ponta recebeu HTTP 429 do Maven Central. Em uma execução anterior, o Chromium não localizou o título do Grafana.
+
+Os dois jobs do GitHub Actions que usam Docker agora recebem os JARs do mesmo mvn verify. O Compose local continua compilando os fontes por padrão. Último commit antes do checkpoint = 09f726d35835081e0fd8407ab5a86e58e4a9be7c. Consulte a execução do próprio checkpoint para confirmar o resultado, incluindo a revisão das telas de Swagger, Grafana e Zipkin no artefato portal-review.
+
+As contas fictícias para novas demonstrações estão no README. O próximo passo após CI verde é validar o roteiro local na máquina do usuário. A versão nos pacotes não implica criação de release ou hospedagem.
