@@ -28,7 +28,7 @@ export const routes:Routes=[
     {path:'users',component:EmployeesComponent,canActivate:[roleGuard],data:{roles:['ADMIN']}},{path:'departments',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'departments'}},
     {path:'positions',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'positions'}},
     page('documents','Documentos'),page('announcements','Comunicados'),page('calendar','Calendário',['MANAGER','COLLABORATOR']),
-    page('audit','Auditoria',['ADMIN']),{path:'notifications',component:NotificationsComponent},page('settings','Configurações')
+    page('audit','Auditoria',['ADMIN']),{path:'notifications',component:NotificationsComponent},{path:'settings',component:ChangePasswordComponent,data:{voluntary:true}}
   ]},
   {path:'**',redirectTo:''}
 ];
