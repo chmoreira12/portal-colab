@@ -1,0 +1,19 @@
+groups:
+  - name: portal
+    interval: 30s
+    rules:
+      - alert: PortalScrapeFailed
+        expr: up{job="portal"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Falha na coleta de {{ $labels.service }} por pelo menos um minuto"
+      - alert: PortalServerErrors
+        expr: |
+          sum by (service) (rate(http_server_requests_seconds_count{job="portal",status=~"5..",uri!~"/actuator/.*"}[2m])) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Erros HTTP 5xx persistentes em {{ $labels.service }}"
