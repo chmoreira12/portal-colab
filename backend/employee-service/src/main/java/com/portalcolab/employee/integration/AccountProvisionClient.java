@@ -13,11 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class AccountProvisionClient {
     private final RestClient client;
     private record Request(String email,String role,String password) {}
-    public AccountProvisionClient(@Value("${portal.identity.url:http://localhost:8081}") String url) {
+    public AccountProvisionClient(@Value("${portal.identity.url:http://localhost:8081}") String url,
+            RestClient.Builder builder) {
         var factory=new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
         factory.setReadTimeout(Duration.ofSeconds(10));
-        client=RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        client=builder.baseUrl(url).requestFactory(factory).build();
     }
     public void deactivate(UUID id,String bearer) {
         try {

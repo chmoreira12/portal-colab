@@ -13,11 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class EmployeeLinkClient {
     private final RestClient client;
     public record Link(UUID id, String email, String role) {}
-    public EmployeeLinkClient(@Value("${portal.employee.url:http://localhost:8082}") String url) {
+    public EmployeeLinkClient(@Value("${portal.employee.url:http://localhost:8082}") String url,
+            RestClient.Builder builder) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
         factory.setReadTimeout(Duration.ofSeconds(3));
-        client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        client = builder.baseUrl(url).requestFactory(factory).build();
     }
     public Link get(UUID id, String bearer) {
         try {

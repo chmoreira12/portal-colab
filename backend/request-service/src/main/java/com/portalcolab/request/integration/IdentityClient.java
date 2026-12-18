@@ -11,11 +11,12 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 public class IdentityClient {
     private final RestClient client;
-    public IdentityClient(@Value("${portal.identity.url:http://localhost:8081}") String url) {
+    public IdentityClient(@Value("${portal.identity.url:http://localhost:8081}") String url,
+            RestClient.Builder builder) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
         factory.setReadTimeout(Duration.ofSeconds(3));
-        client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        client = builder.baseUrl(url).requestFactory(factory).build();
     }
     public CurrentIdentity current(String bearer) {
         try {

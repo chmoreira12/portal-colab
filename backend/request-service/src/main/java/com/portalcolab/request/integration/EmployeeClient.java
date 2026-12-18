@@ -11,11 +11,12 @@ import org.springframework.web.server.ResponseStatusException;
 @Component
 public class EmployeeClient {
     private final RestClient client;
-    public EmployeeClient(@Value("${portal.employee.url:http://localhost:8082}") String url) {
+    public EmployeeClient(@Value("${portal.employee.url:http://localhost:8082}") String url,
+            RestClient.Builder builder) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(2));
         factory.setReadTimeout(Duration.ofSeconds(3));
-        client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        client = builder.baseUrl(url).requestFactory(factory).build();
     }
     public record TeamMember(java.util.UUID id) {}
     public java.util.Set<java.util.UUID> team(String bearer) {
