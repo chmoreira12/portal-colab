@@ -7,3 +7,5 @@
 .env
 .env.*
 **/*.log
+!verified/*/target
+!verified/*/target/*.jar

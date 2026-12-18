@@ -17,6 +17,12 @@ jobs:
           java-version: '21'
           cache: maven
       - run: mvn -B -ntp verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-services
+          path: backend/*/target/*.jar
+          if-no-files-found: error
+          retention-days: 1
   infrastructure:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -60,6 +66,7 @@ jobs:
       - run: npm test
       - run: npm run build
   end-to-end:
+    needs: backend
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -79,8 +86,12 @@ jobs:
       - name: Test alert rules with synthetic metrics
         run: |
           docker run --rm --entrypoint /bin/promtool -v "$PWD/infrastructure/prometheus:/rules:ro" -w /rules prom/prometheus:v3.5.0 test rules alerts.test.yml
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-services
+          path: verified
       - name: Build application images
-        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml build
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml build --build-arg JAR_SOURCE=verified
       - name: Start full stack
         run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml up -d --wait --wait-timeout 360
       - name: Verify Prometheus targets and gateway isolation
@@ -134,6 +145,7 @@ jobs:
           if [ -f .env.demo ]; then python3 scripts/demo.py reset --confirm; fi
 
   kubernetes:
+    needs: backend
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -150,8 +162,12 @@ jobs:
           GOBIN="$RUNNER_TEMP" go install sigs.k8s.io/kind@v0.29.0
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           kubectl version --client
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-services
+          path: verified
       - name: Build application images
-        run: docker compose -f compose.yaml -f compose.apps.yaml build
+        run: docker compose -f compose.yaml -f compose.apps.yaml build --build-arg JAR_SOURCE=verified
       - name: Deploy into disposable kind cluster
         run: bash scripts/kind-up.sh
       - name: Exercise the business flow through the web service
