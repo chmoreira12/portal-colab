@@ -4,14 +4,21 @@ from playwright.sync_api import expect, sync_playwright
 import e2e
 
 
-def browser_flow(page):
-    page.goto(e2e.BASE + "/audit")
+def sign_in(page, base):
+    page.goto(base + "/audit")
     expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
     page.locator('input[autocomplete="username"]').fill(e2e.ADMIN_EMAIL)
     page.locator('input[autocomplete="current-password"]').fill(e2e.FINAL)
-    page.get_by_role("button", name="Entrar").click()
+    with page.expect_response(lambda response: response.url.endswith("/api/auth/login")) as login:
+        page.get_by_role("button", name="Entrar").click()
+    assert login.value.status == 200, f"Login returned HTTP {login.value.status}"
     menu = page.get_by_role("navigation", name="Menu principal")
     expect(menu).to_be_visible()
+    return menu
+
+
+def browser_flow(page):
+    menu = sign_in(page, e2e.BASE)
     expect(menu.get_by_role("link", name="Minha equipe")).to_have_count(0)
     menu.get_by_role("link", name="Setores").click()
     name = "Browser-" + e2e.RUN
@@ -31,6 +38,10 @@ def browser_flow(page):
     page.go_back()
     expect(page.get_by_role("navigation")).to_have_count(0)
     expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
+    if e2e.BASE == "http://127.0.0.1:4200":
+        sign_in(page, "http://localhost:4200")
+        page.reload()
+        expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
 
 
 if __name__ == "__main__":
