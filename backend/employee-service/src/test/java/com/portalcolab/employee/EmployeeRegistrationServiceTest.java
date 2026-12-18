@@ -47,4 +47,33 @@ class EmployeeRegistrationServiceTest {
         verify(accounts, times(2)).provision(id, request.email(), request.role(), request.password(), "test-token");
         verify(profiles).complete(id);
     }
+    @Test void pendingProfileCannotBeDeactivated() {
+        when(profiles.get(id)).thenReturn(profile(false));
+        var error=assertThrows(ResponseStatusException.class,()->service.deactivate(id,"test-token"));
+        assertEquals(HttpStatus.CONFLICT,error.getStatusCode());
+        verifyNoInteractions(accounts);
+        verify(profiles,never()).deactivate(id);
+    }
+
+    @Test void identityFailureLeavesProfileActiveForRetry() {
+        when(profiles.get(id)).thenReturn(profile(true));
+        doThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE))
+            .doNothing().when(accounts).deactivate(id,"test-token");
+        assertThrows(ResponseStatusException.class,()->service.deactivate(id,"test-token"));
+        verify(profiles,never()).deactivate(id);
+        clearInvocations(accounts,profiles);
+        service.deactivate(id,"test-token");
+        var order=inOrder(accounts,profiles);
+        order.verify(accounts).deactivate(id,"test-token");
+        order.verify(profiles).deactivate(id);
+    }
+
+    @Test void repeatedDeactivationDoesNotCallIdentityAgain() {
+        var inactive=new EmployeeResponse(id,request.email(),request.fullName(),request.cpf(),
+            request.registration(),request.role(),department,"Engineering",position,"Analyst",true,false);
+        when(profiles.get(id)).thenReturn(inactive);
+        assertEquals(inactive,service.deactivate(id,"test-token"));
+        verifyNoInteractions(accounts);
+        verify(profiles,never()).deactivate(id);
+    }
 }
