@@ -101,7 +101,7 @@ mvn -pl backend/api-gateway spring-boot:run
 Em outro terminal:
 ```bash
 cd frontend/portal-colab-web
-npm install
+npm ci
 npm start
 ```
 Acesse `http://localhost:4200`. O proxy encaminha as chamadas /api ao gateway na porta 8080. Use somente dados fictícios. Para checagem do frontend: `npm test` e `npm run build`. Para testes do backend: `mvn -B -ntp verify` (Docker ativo para Testcontainers; banco de teste isolado).

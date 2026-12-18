@@ -14,7 +14,7 @@ pipeline {
         stage('Frontend') {
             steps {
                 dir('frontend/portal-colab-web') {
-                    sh 'npm install --no-audit --no-fund'
+                    sh 'npm ci --no-audit --no-fund'
                     sh 'npm test'
                     sh 'npm run build'
                 }
