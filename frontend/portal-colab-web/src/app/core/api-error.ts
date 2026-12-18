@@ -9,6 +9,7 @@ export function apiError(error: unknown, conflict = 'A operação conflita com o
     case 403: return 'Você não tem permissão para esta operação.';
     case 404: return 'Registro não encontrado.';
     case 409: return conflict;
+    case 413: return 'O arquivo excede o limite permitido.';
     case 502:
     case 503:
     case 504: return 'Serviço temporariamente indisponível. Tente novamente.';
