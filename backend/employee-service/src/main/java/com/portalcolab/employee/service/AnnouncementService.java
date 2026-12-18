@@ -14,9 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AnnouncementService {
+    private final AdminAudit audit;
     private final AnnouncementRepository announcements;
     private final EmployeeQueryService employees;
-    public AnnouncementService(AnnouncementRepository announcements,EmployeeQueryService employees) {
+    public AnnouncementService(AnnouncementRepository announcements,EmployeeQueryService employees,AdminAudit audit) {
+        this.audit=audit;
         this.announcements=announcements;
         this.employees=employees;
     }
@@ -32,12 +34,14 @@ public class AnnouncementService {
     }
     @Transactional
     public AnnouncementResponse publish(AnnouncementInput input,UUID author) {
-        return AnnouncementResponse.from(announcements.saveAndFlush(
+        var result=AnnouncementResponse.from(announcements.saveAndFlush(
             new Announcement(input.title(),input.body(),author,Instant.now())));
+        audit.record("ANNOUNCEMENT_PUBLISHED",result.id());
+        return result;
     }
     @Transactional
     public AnnouncementResponse deactivate(UUID id,UUID author) {
-        announcements.deactivate(id,author,Instant.now());
+        if (announcements.deactivate(id,author,Instant.now())>0) audit.record("ANNOUNCEMENT_DEACTIVATED",id);
         return AnnouncementResponse.from(announcements.findById(id)
             .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)));
     }

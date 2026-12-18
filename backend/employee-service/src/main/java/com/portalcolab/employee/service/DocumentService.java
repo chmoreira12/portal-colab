@@ -17,11 +17,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class DocumentService {
+    private final AdminAudit audit;
     private static final long MAX_BYTES=5L*1024*1024;
     private static final byte[] PDF_HEADER="%PDF-".getBytes(StandardCharsets.US_ASCII);
     private final DocumentRepository documents;
     private final EmployeeQueryService employees;
-    public DocumentService(DocumentRepository documents,EmployeeQueryService employees) {
+    public DocumentService(DocumentRepository documents,EmployeeQueryService employees,AdminAudit audit) {
+        this.audit=audit;
         this.documents=documents;
         this.employees=employees;
     }
@@ -47,11 +49,13 @@ public class DocumentService {
         if(content.length<PDF_HEADER.length ||
             !java.util.Arrays.equals(content,0,PDF_HEADER.length,PDF_HEADER,0,PDF_HEADER.length))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"PDF header required");
-        return DocumentResponse.from(documents.saveAndFlush(new PortalDocument(title,content,author,Instant.now())));
+        var result=DocumentResponse.from(documents.saveAndFlush(new PortalDocument(title,content,author,Instant.now())));
+        audit.record("DOCUMENT_PUBLISHED",result.id());
+        return result;
     }
     @Transactional
     public DocumentResponse deactivate(UUID id,UUID author) {
-        documents.deactivate(id,author,Instant.now());
+        if (documents.deactivate(id,author,Instant.now())>0) audit.record("DOCUMENT_DEACTIVATED",id);
         return documents.metadata(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
     @Transactional(readOnly=true)

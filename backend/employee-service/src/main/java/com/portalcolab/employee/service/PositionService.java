@@ -13,10 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PositionService {
+    private final AdminAudit audit;
     private final PositionRepository repository;
     private final com.portalcolab.employee.repository.EmployeeRepository employees;
     private final CatalogCache cache;
-    public PositionService(PositionRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees, CatalogCache cache) {
+    public PositionService(PositionRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees, CatalogCache cache,AdminAudit audit) {
+        this.audit=audit;
         this.repository = repository;
         this.employees = employees;
         this.cache = cache;
@@ -26,11 +28,17 @@ public class PositionService {
             .map(e->new com.portalcolab.employee.dto.CatalogItem(e.getId(),e.getName(),e.isActive())).toList());
     }
     @Transactional
-    public Position create(String name) { return save(new Position(name)); }
+    public Position create(String name) { 
+        var result=save(new Position(name));
+        audit.record("POSITION_CREATED",result.getId());
+        return result;
+    }
     @Transactional
     public Position rename(UUID id, String name) {
         var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        String previous=item.getName();
         item.rename(name);
+        if (!previous.equals(item.getName())) audit.record("POSITION_RENAMED",id);
         return save(item);
     }
     @Transactional
@@ -38,6 +46,7 @@ public class PositionService {
         var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (employees.existsByPositionIdAndActiveTrue(id))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog has active employees");
+        if (item.isActive()) audit.record("POSITION_DEACTIVATED",id);
         item.deactivate();
         cache.invalidateAfterCommit("positions");
         return item;

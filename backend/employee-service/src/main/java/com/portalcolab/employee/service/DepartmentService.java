@@ -13,10 +13,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class DepartmentService {
+    private final AdminAudit audit;
     private final DepartmentRepository repository;
     private final com.portalcolab.employee.repository.EmployeeRepository employees;
     private final CatalogCache cache;
-    public DepartmentService(DepartmentRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees, CatalogCache cache) {
+    public DepartmentService(DepartmentRepository repository, com.portalcolab.employee.repository.EmployeeRepository employees, CatalogCache cache,AdminAudit audit) {
+        this.audit=audit;
         this.repository = repository;
         this.employees = employees;
         this.cache = cache;
@@ -26,11 +28,17 @@ public class DepartmentService {
             .map(e->new com.portalcolab.employee.dto.CatalogItem(e.getId(),e.getName(),e.isActive())).toList());
     }
     @Transactional
-    public Department create(String name) { return save(new Department(name)); }
+    public Department create(String name) { 
+        var result=save(new Department(name));
+        audit.record("DEPARTMENT_CREATED",result.getId());
+        return result;
+    }
     @Transactional
     public Department rename(UUID id, String name) {
         var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        String previous=item.getName();
         item.rename(name);
+        if (!previous.equals(item.getName())) audit.record("DEPARTMENT_RENAMED",id);
         return save(item);
     }
     @Transactional
@@ -38,6 +46,7 @@ public class DepartmentService {
         var item = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (employees.existsByDepartmentIdAndActiveTrue(id))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Catalog has active employees");
+        if (item.isActive()) audit.record("DEPARTMENT_DEACTIVATED",id);
         item.deactivate();
         cache.invalidateAfterCommit("departments");
         return item;

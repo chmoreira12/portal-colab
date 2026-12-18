@@ -11,10 +11,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class EmployeeProfileStore {
+    private final AdminAudit audit;
     private final EmployeeRepository employees;
     private final DepartmentRepository departments;
     private final PositionRepository positions;
-    public EmployeeProfileStore(EmployeeRepository employees,DepartmentRepository departments,PositionRepository positions) {
+    public EmployeeProfileStore(EmployeeRepository employees,DepartmentRepository departments,PositionRepository positions,AdminAudit audit) {
+        this.audit=audit;
         this.employees=employees; this.departments=departments; this.positions=positions;
     }
     @Transactional
@@ -35,18 +37,21 @@ public class EmployeeProfileStore {
             .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid department"));
         var position=positions.findById(r.positionId()).filter(p->p.isActive())
             .orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid position"));
+        audit.record("EMPLOYEE_RESERVED",r.id());
         return EmployeeResponse.from(employees.saveAndFlush(new Employee(r.id(),email,r.fullName().strip(),
             r.cpf(),r.registration().strip(),r.role(),department,position)));
     }
     @Transactional
     public EmployeeResponse complete(UUID id) {
         var e=employees.findById(id).orElseThrow();
+        if (!e.isProvisioned()) audit.record("EMPLOYEE_REGISTERED",id);
         e.markProvisioned();
         return EmployeeResponse.from(e);
     }
     @Transactional
     public EmployeeResponse deactivate(UUID id) {
         var e=employees.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (e.isActive()) audit.record("EMPLOYEE_DEACTIVATED",id);
         e.deactivate();
         return EmployeeResponse.from(e);
     }

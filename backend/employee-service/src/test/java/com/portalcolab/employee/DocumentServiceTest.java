@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 class DocumentServiceTest {
     @Test void oversizedUploadIsRejectedBeforeReadingOrPersistingBytes() throws Exception {
         var documents=mock(DocumentRepository.class);
-        var service=new DocumentService(documents,mock(EmployeeQueryService.class));
+        var service=new DocumentService(documents,mock(EmployeeQueryService.class),mock(com.portalcolab.employee.service.AdminAudit.class));
         var upload=mock(MultipartFile.class);
         when(upload.getSize()).thenReturn(5L*1024*1024+1);
         var error=assertThrows(ResponseStatusException.class,()->service.publish("Fictitious file",upload,UUID.randomUUID()));
