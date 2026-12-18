@@ -9,11 +9,13 @@ Todas as rotas de negócio exigem Authorization: Bearer TOKEN. O filtro consulta
 | GET | /api/admin/departments | ADMIN |
 | POST | /api/admin/departments | ADMIN |
 | PUT | /api/admin/departments/{id} | ADMIN |
+| PUT | /api/admin/departments/{id}/deactivate | ADMIN |
 | GET | /api/admin/positions | ADMIN |
 | POST | /api/admin/positions | ADMIN |
 | PUT | /api/admin/positions/{id} | ADMIN |
+| PUT | /api/admin/positions/{id}/deactivate | ADMIN |
 
-POST/PUT recebem {"name":"Tecnologia da Informação"} (não vazio, até 120 caracteres). Retornam id (UUID), name, active. POST 201, PUT 200, nome duplicado sem distinção de maiúsculas/minúsculas 409, registro inexistente 404. GET lista ordenada pelo nome. Desativação ainda não implementada. Rotas /api/employees/me e /api/employees/team implementadas.
+POST/PUT recebem {"name":"Tecnologia da Informação"} (não vazio, até 120 caracteres). Retornam id (UUID), name, active. POST 201, PUT 200, nome duplicado sem distinção de maiúsculas/minúsculas 409, registro inexistente 404. GET lista ordenada pelo nome. PUT /{id}/deactivate faz desativação lógica (sem corpo); retorna 409 se houver funcionários ativos vinculados. Rotas /api/employees/me e /api/employees/team implementadas.
 
 ## Cadastro e consulta de profissionais
 
@@ -22,6 +24,7 @@ POST/PUT recebem {"name":"Tecnologia da Informação"} (não vazio, até 120 car
 - GET /api/admin/employees/{id}/link (ADMIN): vínculo mínimo usado pelo Identity Service para confirmar a existência do perfil antes de provisionar conta.
 - GET /api/employees/me (MANAGER/COLLABORATOR): perfil próprio provisionado.
 - GET /api/employees/team (MANAGER): colaboradores provisionados do próprio setor, sem CPF.
-- Uma reserva de gerente por setor é garantida por índice único. Uma reserva pendente também ocupa a vaga. Desativação e cancelamento ainda pendentes.
+- PUT /api/admin/employees/{id}/deactivate (ADMIN): desativa primeiro a conta e depois o perfil. Cadastro pendente deve ser concluído antes de desativar. Não há exclusão, cancelamento, edição de vínculo ou reativação.
+- Uma reserva de gerente por setor é garantida por índice único. Uma reserva pendente também ocupa a vaga.
 
-Fluxo: reservar perfil em transação local, confirmar vínculo no Employee Service a partir do Identity Service, provisionar conta com mesmo UUID e senha BCrypt, marcar perfil como provisionado. Senha não persistida no Employee Service. Uma falha depois de criar a conta e antes de marcar o perfil deixa o cadastro pendente; repetir o mesmo ID reconcilia o estado. O perfil já existe, mas uma conta pode autenticar antes da confirmação final; endpoints profissionais rejeitam perfis pendentes. Testes ponta a ponta e controle de desativação ainda necessários. Não expor APIs internas por gateway público.
+Fluxo: reservar perfil em transação local, confirmar vínculo no Employee Service a partir do Identity Service, provisionar conta com mesmo UUID e senha BCrypt, marcar perfil como provisionado. Senha não persistida no Employee Service. Uma falha depois de criar a conta e antes de marcar o perfil deixa o cadastro pendente; repetir o mesmo ID reconcilia o estado. O perfil já existe, mas uma conta pode autenticar antes da confirmação final; endpoints profissionais rejeitam perfis pendentes. Na retomada, usar a senha temporária original; se a conta já foi criada, provisionar novamente não altera sua senha. Testes ponta a ponta e de concorrência de desativação ainda necessários. Não expor APIs internas por gateway público.
