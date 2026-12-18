@@ -33,6 +33,23 @@ def browser_flow(page):
     menu.get_by_role("link", name="Auditoria").click()
     expect(page.locator("tbody tr").first).to_contain_text("Setor renomeado")
     expect(page.get_by_role("cell", name="Vínculo alterado")).to_be_visible()
+    menu.get_by_role("link", name="Documentos").click()
+    page.get_by_label("Título", exact=True).fill(name)
+    blank = page.context.new_page()
+    blank.set_content("<p>Portal Colab test document</p>")
+    pdf = blank.pdf()
+    blank.close()
+    page.locator('input[type="file"]').set_input_files({
+        "name": "sample.pdf", "mimeType": "application/pdf", "buffer": pdf
+    })
+    page.get_by_role("button", name="Publicar", exact=True).click()
+    document = page.get_by_role("row").filter(has_text=name)
+    with page.expect_download() as download:
+        document.get_by_role("button", name="Baixar PDF").click()
+    assert download.value.path().read_bytes() == pdf
+    page.once("dialog", lambda dialog: dialog.accept())
+    document.get_by_role("button", name="Desativar").click()
+    expect(document).to_contain_text("Desativado")
     page.get_by_role("button", name="Sair").click()
     expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
     page.go_back()
