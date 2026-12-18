@@ -156,6 +156,33 @@ def reject_leave(member, manager, start, previous_opinion):
     expect(details).to_have_count(2)
 
 
+def mobile_navigation(browser, role, email):
+    page = browser.new_page(viewport={"width": 1440, "height": 960})
+    menu = sign_in(page, e2e.BASE, email)
+    expect(page.locator(".metrics").first).to_be_visible()
+    page.screenshot(path=f"review/{role}-desktop.png", full_page=True)
+    links = menu.locator("a").evaluate_all("links => links.map(link => link.pathname)")
+    page.set_viewport_size({"width": 360, "height": 800})
+    toggle = page.locator(".mobile-menu")
+    toggle.click()
+    expect(menu).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(menu).to_be_hidden()
+    expect(toggle).to_be_focused()
+    for path in links:
+        toggle.click()
+        menu.locator(f'a[href="{path}"]').click()
+        expect(menu).to_be_hidden()
+        expect(page).to_have_url(e2e.BASE + path)
+        expect(page.locator("main h1").first).to_be_visible()
+        page.wait_for_load_state("networkidle")
+        expect(page.get_by_role("alert")).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (role, path)
+        if path in ("/", "/calendar", "/received", "/users"):
+            page.screenshot(path=f"review/{role}-{path[1:] or 'home'}.png", full_page=True)
+    page.close()
+
+
 if __name__ == "__main__":
     e2e.main(prepare_browser=True)
     with sync_playwright() as playwright:
@@ -166,6 +193,9 @@ if __name__ == "__main__":
             browser_flow(context.new_page())
             context.close()
             request_flow(browser.new_page(), browser.new_page())
+            mobile_navigation(browser, "admin", e2e.ADMIN_EMAIL)
+            mobile_navigation(browser, "manager", e2e.employee_email("first"))
+            mobile_navigation(browser, "member", e2e.employee_email("browser"))
             print("Chromium passed: administration, employee submissions, approval and rejection.")
         finally:
             browser.close()
