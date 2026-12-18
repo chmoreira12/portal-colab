@@ -24,7 +24,8 @@ def credentials():
             "PORTAL_JWT_SECRET": base64.b64encode(secrets.token_bytes(32)).decode(),
             "PORTAL_ADMIN_EMAIL": ACCOUNTS["ADMIN"],
             "PORTAL_ADMIN_PASSWORD": secrets.token_hex(20),
-            **{"DEMO_" + role: secrets.token_hex(12) for role in ACCOUNTS}
+            **{"DEMO_" + role: email.split("@")[0] + "-portal"
+               for role, email in ACCOUNTS.items()}
         }
         with os.fdopen(os.open(ENV, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as output:
             for key, value in values.items():
