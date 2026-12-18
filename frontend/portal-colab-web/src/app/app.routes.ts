@@ -1,0 +1,25 @@
+import { Routes } from '@angular/router';
+import { signedIn, passwordRequired, roleGuard } from './core/auth.guards';
+import { LoginComponent } from './auth/login.component';
+import { ChangePasswordComponent } from './auth/change-password.component';
+import { ShellComponent } from './layout/shell.component';
+import { HomeComponent } from './pages/home.component';
+import { PlaceholderComponent } from './pages/placeholder.component';
+import { Role } from './core/auth.service';
+
+function page(path:string,title:string,roles?:Role[]) {
+  return {path,component:PlaceholderComponent,canActivate:[roleGuard],data:{title,roles}};
+}
+export const routes:Routes=[
+  {path:'login',component:LoginComponent},
+  {path:'change-password',component:ChangePasswordComponent,canActivate:[passwordRequired]},
+  {path:'',component:ShellComponent,canActivate:[signedIn],canActivateChild:[signedIn],children:[
+    {path:'',component:HomeComponent},
+    page('profile','Meu perfil'),page('requests','Requerimentos',['MANAGER','COLLABORATOR']),
+    page('team','Minha equipe',['MANAGER']),page('reports','Relatórios',['MANAGER']),
+    page('users','Usuários',['ADMIN']),page('departments','Setores',['ADMIN']),page('positions','Cargos',['ADMIN']),
+    page('documents','Documentos'),page('announcements','Comunicados'),page('calendar','Calendário',['MANAGER','COLLABORATOR']),
+    page('audit','Auditoria',['ADMIN']),page('notifications','Notificações'),page('settings','Configurações')
+  ]},
+  {path:'**',redirectTo:''}
+];
