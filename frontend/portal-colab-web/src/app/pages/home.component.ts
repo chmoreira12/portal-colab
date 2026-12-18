@@ -13,7 +13,7 @@ import { apiError } from '../core/api-error';
   imports:[RouterLink],
   template:`
     <div class="toolbar">
-      <div><h1>Início</h1><p class="muted">{{auth.account()?.email}}</p></div>
+      <h1>Início</h1>
       <button class="secondary" (click)="load()" [disabled]="loading()">Atualizar</button>
     </div>
     @if (loading()) { <p role="status">Carregando indicadores…</p> }
@@ -34,9 +34,9 @@ import { apiError } from '../core/api-error';
       <section class="panel">
         <div class="toolbar"><h2>Meus requerimentos</h2><a routerLink="/requests">Ver histórico</a></div>
         <div class="metrics">
-          <a routerLink="/requests"><span>Pendentes</span><strong>{{data.submitted}}</strong></a>
-          <a routerLink="/requests"><span>Aprovados</span><strong>{{data.approved}}</strong></a>
-          <a routerLink="/requests"><span>Rejeitados</span><strong>{{data.rejected}}</strong></a>
+          <a class="pending" routerLink="/requests"><span>Pendentes</span><strong>{{data.submitted}}</strong></a>
+          <a class="approved" routerLink="/requests"><span>Aprovados</span><strong>{{data.approved}}</strong></a>
+          <a class="rejected" routerLink="/requests"><span>Rejeitados</span><strong>{{data.rejected}}</strong></a>
         </div>
       </section>
     }
@@ -44,20 +44,29 @@ import { apiError } from '../core/api-error';
       <section class="panel">
         <div class="toolbar"><h2>{{auth.account()?.role==='ADMIN' ? 'Requerimentos de gerentes' : 'Requerimentos da equipe'}}</h2><a routerLink="/received">Ver recebidos</a></div>
         <div class="metrics">
-          <a routerLink="/received"><span>Pendentes</span><strong>{{data.submitted}}</strong></a>
-          <a routerLink="/received"><span>Aprovados</span><strong>{{data.approved}}</strong></a>
-          <a routerLink="/received"><span>Rejeitados</span><strong>{{data.rejected}}</strong></a>
+          <a class="pending" routerLink="/received" [queryParams]="{status:'SUBMITTED'}"><span>Pendentes</span><strong>{{data.submitted}}</strong></a>
+          <a class="approved" routerLink="/received" [queryParams]="{status:'APPROVED'}"><span>Aprovados</span><strong>{{data.approved}}</strong></a>
+          <a class="rejected" routerLink="/received" [queryParams]="{status:'REJECTED'}"><span>Rejeitados</span><strong>{{data.rejected}}</strong></a>
         </div>
       </section>
     }
     <section class="panel">
       <h2>Notificações</h2>
-      <div class="metrics"><a routerLink="/notifications"><span>Não lidas</span><strong>{{notifications.unread() ?? '—'}}</strong></a></div>
+      <a routerLink="/notifications">Ver notificações não lidas ({{notifications.unread() ?? '—'}})</a>
     </section>
   `,
   styles:[`
     .metrics { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px; }
     .metrics a { display:grid;gap:8px;border:1px solid #dde4eb;border-radius:8px;padding:16px;text-decoration:none;color:inherit; }
+    .metrics a { background:#f6f9fc;border-top:3px solid #6896b7; }
+    .metrics a.pending { border-top-color:#c78c2e; }
+    .metrics a.approved { border-top-color:#25826b; }
+    .metrics a.rejected { border-top-color:#bd5961; }
+    @media(max-width:600px) {
+      .metrics { grid-template-columns:1fr;gap:8px; }
+      .metrics a { display:flex;align-items:center;justify-content:space-between;padding:10px 14px; }
+      .metrics a strong { font-size:22px; }
+    }
     .metrics a:hover { border-color:#245c88; }
     .metrics span { color:#4c6077;font-size:14px; }
     .metrics strong { font-size:28px;color:#102b48; }

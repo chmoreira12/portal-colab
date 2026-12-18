@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -68,6 +69,8 @@ export class ReceivedRequestsComponent {
     opinion:['',[Validators.required,Validators.maxLength(500)]]
   });
   constructor() {
+    const initial=inject(ActivatedRoute).snapshot.queryParamMap.get('status');
+    if(initial==='APPROVED' || initial==='REJECTED') this.statusControl.setValue(initial);
     this.statusControl.valueChanges.pipe(takeUntilDestroyed()).subscribe(()=>{this.message.set('');this.load();});
     this.load();
     this.loadNames();
