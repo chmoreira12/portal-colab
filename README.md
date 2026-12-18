@@ -75,4 +75,38 @@ Antes de iniciar o Identity Service, preencha PORTAL_JWT_SECRET no .env (gere co
 
 O GitHub Actions executa testes e build Maven/Angular, verifica a configuração do Compose e constrói e inicializa a pilha completa em um ambiente descartável. O script `scripts/e2e.py` utiliza Python 3 sem dependências externas e chama as APIs reais através do Nginx e do gateway. Ele altera a senha inicial do administrador, cria contas fictícias e modifica dados: use-o **somente** em uma pilha nova e descartável, com credenciais de bootstrap próprias desse ambiente.
 
-O `Jenkinsfile` oferece a mesma verificação em um agente Linux isolado com Java 21, Maven, Node 22, Docker/Compose v2, Python 3 e OpenSSL. Gera credenciais descartáveis, executa os testes e encerra a pilha removendo somente seus volumes. A execução em um servidor Jenkins ainda precisa ser validada. O teste de API não automatiza cliques no navegador.
+O `Jenkinsfile` verifica o backend, o frontend e o fluxo de API em um agente Linux isolado com Java 21, Maven, Node 22, Docker/Compose v2, Python 3 e OpenSSL. Gera credenciais descartáveis, executa os testes e encerra a pilha removendo somente seus volumes. A execução em um servidor Jenkins ainda precisa ser validada.
+
+## Kubernetes local com kind
+
+Use Docker, Compose v2, Bash, kind e kubectl. O script cria um cluster de desenvolvimento chamado `portal-colab` e recusa sobrescrever um cluster existente com esse nome. A criação muda o contexto atual do kubectl. Para isolar a configuração, execute os comandos na mesma sessão com um KUBECONFIG temporário.
+
+```bash
+# Na raiz, preencha as quatro variáveis de .env com valores fictícios.
+# Use um arquivo local confiável e compatível com Bash.
+set -a
+source .env
+set +a
+export KUBECONFIG="$(mktemp -d)/config"
+docker compose -f compose.yaml -f compose.apps.yaml build
+bash scripts/kind-up.sh
+kubectl --context kind-portal-colab get pods
+kubectl --context kind-portal-colab port-forward service/web 4200:80
+```
+
+Abra `http://127.0.0.1:4200` com a porta 4200 livre. O script carrega as imagens locais, reaproveita o SQL de inicialização, cria um Secret e aguarda as verificações de prontidão. Os serviços ficam internos ao cluster. Há uma réplica de cada componente e o PostgreSQL usa `emptyDir`. A substituição dos pods pode apagar os dados. Use apenas para testes descartáveis.
+
+Para encerrar, interrompa o encaminhamento com Ctrl+C e execute `kind delete cluster --name portal-colab` na mesma sessão. Isso remove todo o cluster de teste. Feche essa sessão para voltar à configuração habitual.
+
+## Testes de navegador
+
+Em uma pilha descartável nova, com as credenciais de bootstrap exportadas, execute o fluxo abaixo uma única vez. Ele chama `scripts/e2e.py` internamente, altera a senha do administrador e usa a mesma conta no Chromium.
+
+```bash
+python3 -m venv /tmp/portal-browser-env
+/tmp/portal-browser-env/bin/pip install playwright==1.55.0
+/tmp/portal-browser-env/bin/python -m playwright install chromium
+/tmp/portal-browser-env/bin/python scripts/browser_e2e.py
+```
+
+O GitHub Actions testa login, cadastro de setor, auditoria, publicação e download de PDF, desativação e saída pelo Chromium com Compose e repete o teste de API no kind. O Jenkinsfile mantém o teste de API com Compose. As dependências de sistema do Chromium podem ser instaladas com a opção `--with-deps` do Playwright.
