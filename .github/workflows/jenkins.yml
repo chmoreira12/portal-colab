@@ -1,0 +1,28 @@
+name: Jenkins
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - Jenkinsfile
+      - .github/workflows/jenkins.yml
+      - scripts/jenkins/**
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Jenkinsfile in an isolated Jenkins on loopback
+        run: bash scripts/jenkins/run.sh
