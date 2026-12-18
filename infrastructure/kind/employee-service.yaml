@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: employee-service
+spec:
+  selector: {app: employee-service}
+  ports:
+    - name: http
+      port: 8082
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: employee-service
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: employee-service}
+  template:
+    metadata:
+      labels: {app: employee-service}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: employee-service
+          image: portal-colab/employee-service:local
+          imagePullPolicy: Never
+          env:
+            - name: EMPLOYEE_DB_URL
+              value: "jdbc:postgresql://postgres:5432/employee"
+            - name: REDIS_HOST
+              value: "redis"
+            - name: PORTAL_IDENTITY_URL
+              value: "http://identity-service:8081"
+            - name: POSTGRES_USER
+              value: "portal"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: portal-local, key: POSTGRES_PASSWORD}
+          readinessProbe:
+            httpGet: {path: /actuator/health, port: 8082}
+            periodSeconds: 5
+            timeoutSeconds: 4
