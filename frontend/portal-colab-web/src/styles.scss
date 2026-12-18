@@ -1,0 +1,6 @@
+@use '@angular/material' as mat;
+html {
+  @include mat.theme((color: mat.$azure-palette, typography: Roboto, density: 0));
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Roboto, Arial, sans-serif; background: #f4f6fa; color: #18263a; }
