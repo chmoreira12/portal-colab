@@ -90,4 +90,38 @@ class RequestServiceTest {
         assertStatus(HttpStatus.CONFLICT,()->service.review(admin,token,request.getId(),
             new ReviewRequest(RequestStatus.APPROVED,"Second opinion")));
     }
+    @Test void personalSummaryIsScopedToAuthenticatedProfessional() {
+        context(member,manager.id());
+        var counts=List.of(new RequestCount(RequestType.VACATION,RequestStatus.SUBMITTED,2));
+        when(requests.summarizeByEmployee(member.id())).thenReturn(counts);
+        assertEquals(counts,service.mineSummary(member,token));
+        verify(requests).summarizeByEmployee(member.id());
+        assertStatus(HttpStatus.FORBIDDEN,()->service.mineSummary(admin,token));
+    }
+
+    @Test void teamSummaryUsesCurrentTeamAndCollaboratorRole() {
+        context(manager,manager.id());
+        var team=Set.of(member.id());
+        when(employees.team(token)).thenReturn(team);
+        var counts=List.of(new RequestCount(RequestType.VACATION,RequestStatus.APPROVED,1));
+        when(requests.summarizeByTeam(team,"COLLABORATOR")).thenReturn(counts);
+        assertEquals(counts,service.receivedSummary(manager,token));
+        verify(requests).summarizeByTeam(team,"COLLABORATOR");
+        assertStatus(HttpStatus.FORBIDDEN,()->service.receivedSummary(member,token));
+    }
+
+    @Test void emptyTeamDoesNotQueryOtherEmployees() {
+        context(manager,manager.id());
+        when(employees.team(token)).thenReturn(Set.of());
+        assertTrue(service.receivedSummary(manager,token).isEmpty());
+        verifyNoInteractions(requests);
+    }
+
+    @Test void adminSummaryIncludesManagerRequestsOnly() {
+        var counts=List.of(new RequestCount(RequestType.VACATION,RequestStatus.REJECTED,1));
+        when(requests.summarizeByRole("MANAGER")).thenReturn(counts);
+        assertEquals(counts,service.receivedSummary(admin,token));
+        verify(requests).summarizeByRole("MANAGER");
+        verifyNoInteractions(employees);
+    }
 }

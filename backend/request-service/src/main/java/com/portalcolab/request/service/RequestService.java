@@ -6,6 +6,8 @@ import com.portalcolab.request.integration.*;
 import com.portalcolab.request.repository.EmployeeRequestRepository;
 import java.time.*;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,14 +64,28 @@ public class RequestService {
         }
         throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
+    private Set<UUID> managerTeam(CurrentIdentity identity,String bearer) {
+        if (!"MANAGER".equals(identity.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        professional(identity,bearer);
+        return employees.team(bearer);
+    }
+    @Transactional(readOnly=true)
+    public List<RequestCount> mineSummary(CurrentIdentity identity,String bearer) {
+        professional(identity,bearer);
+        return requests.summarizeByEmployee(identity.id());
+    }
+    @Transactional(readOnly=true)
+    public List<RequestCount> receivedSummary(CurrentIdentity identity,String bearer) {
+        if ("ADMIN".equals(identity.role())) return requests.summarizeByRole("MANAGER");
+        var team=managerTeam(identity,bearer);
+        return team.isEmpty() ? List.of() : requests.summarizeByTeam(team,"COLLABORATOR");
+    }
     @Transactional(readOnly=true)
     public List<RequestResponse> received(CurrentIdentity identity,String bearer,RequestStatus status) {
         if ("ADMIN".equals(identity.role()))
             return requests.findByRequesterRoleAndStatusOrderBySubmittedAtDesc("MANAGER",status)
                 .stream().map(RequestResponse::from).toList();
-        if (!"MANAGER".equals(identity.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        professional(identity,bearer);
-        var team=employees.team(bearer);
+        var team=managerTeam(identity,bearer);
         if(team.isEmpty()) return List.of();
         return requests.findByEmployeeIdInAndRequesterRoleAndStatusOrderBySubmittedAtDesc(team,"COLLABORATOR",status)
             .stream().map(RequestResponse::from).toList();

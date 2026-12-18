@@ -1,6 +1,13 @@
 package com.portalcolab.request;
 
+import com.portalcolab.request.domain.*;
+import com.portalcolab.request.dto.RequestCount;
+import com.portalcolab.request.repository.EmployeeRequestRepository;
+import java.time.*;
+import java.util.*;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
+import static org.junit.jupiter.api.Assertions.*;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,8 +32,28 @@ class RequestApplicationTest {
         registry.add("spring.datasource.password", postgres::getPassword);
     }
     @Autowired MockMvc mvc;
+    @Autowired EmployeeRequestRepository requests;
     @Test void healthIsUp() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value("UP"));
+    }
+    @Test
+    @Transactional
+    void aggregatesByTypeAndStatusWithoutCountingOutsideScope() {
+        UUID member=UUID.randomUUID(), manager=UUID.randomUUID(), other=UUID.randomUUID();
+        UUID department=UUID.randomUUID();
+        var period=List.of(new RequestPeriod(LocalDate.of(2027,1,1),LocalDate.of(2027,1,30)));
+        var own=new EmployeeRequest(member,department,"COLLABORATOR",RequestType.VACATION,period,null,Instant.now());
+        own.decide(RequestStatus.APPROVED,manager,"Fictitious approval",Instant.now());
+        requests.saveAndFlush(own);
+        requests.saveAndFlush(new EmployeeRequest(member,department,"COLLABORATOR",RequestType.VACATION,period,null,Instant.now()));
+        requests.saveAndFlush(new EmployeeRequest(other,department,"COLLABORATOR",RequestType.VACATION,period,null,Instant.now()));
+        requests.saveAndFlush(new EmployeeRequest(manager,department,"MANAGER",RequestType.VACATION,period,null,Instant.now()));
+
+        var expected=Set.of(new RequestCount(RequestType.VACATION,RequestStatus.APPROVED,1),
+            new RequestCount(RequestType.VACATION,RequestStatus.SUBMITTED,1));
+        assertEquals(expected,new HashSet<>(requests.summarizeByEmployee(member)));
+        assertEquals(expected,new HashSet<>(requests.summarizeByTeam(Set.of(member,manager),"COLLABORATOR")));
+        assertEquals(List.of(new RequestCount(RequestType.VACATION,RequestStatus.SUBMITTED,1)),requests.summarizeByRole("MANAGER"));
     }
 }

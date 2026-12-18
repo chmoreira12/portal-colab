@@ -25,6 +25,16 @@ public class RequestController {
         @RequestHeader("Authorization") String authorization) {
         return service.mine(identity,authorization.substring(7));
     }
+    @GetMapping("/mine/summary")
+    public List<RequestCount> mineSummary(@AuthenticationPrincipal CurrentIdentity identity,
+        @RequestHeader("Authorization") String authorization) {
+        return service.mineSummary(identity,authorization.substring(7));
+    }
+    @GetMapping("/received/summary")
+    public List<RequestCount> receivedSummary(@AuthenticationPrincipal CurrentIdentity identity,
+        @RequestHeader("Authorization") String authorization) {
+        return service.receivedSummary(identity,authorization.substring(7));
+    }
     @GetMapping("/received")
     public List<RequestResponse> received(@AuthenticationPrincipal CurrentIdentity identity,
         @RequestHeader("Authorization") String authorization,
