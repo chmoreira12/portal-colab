@@ -6,6 +6,7 @@ import { ShellComponent } from './layout/shell.component';
 import { HomeComponent } from './pages/home.component';
 import { ProfileComponent } from './pages/profile.component';
 import { TeamComponent } from './pages/team.component';
+import { CatalogComponent } from './pages/catalog.component';
 import { PlaceholderComponent } from './pages/placeholder.component';
 import { Role } from './core/auth.service';
 
@@ -19,7 +20,8 @@ export const routes:Routes=[
     {path:'',component:HomeComponent},
     {path:'profile',component:ProfileComponent},page('requests','Requerimentos',['MANAGER','COLLABORATOR']),
     {path:'team',component:TeamComponent,canActivate:[roleGuard],data:{roles:['MANAGER']}},page('reports','Relatórios',['MANAGER']),
-    page('users','Usuários',['ADMIN']),page('departments','Setores',['ADMIN']),page('positions','Cargos',['ADMIN']),
+    page('users','Usuários',['ADMIN']),{path:'departments',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'departments'}},
+    {path:'positions',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'positions'}},
     page('documents','Documentos'),page('announcements','Comunicados'),page('calendar','Calendário',['MANAGER','COLLABORATOR']),
     page('audit','Auditoria',['ADMIN']),page('notifications','Notificações'),page('settings','Configurações')
   ]},
