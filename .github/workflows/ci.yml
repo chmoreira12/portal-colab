@@ -81,3 +81,38 @@ jobs:
         run: docker compose -f compose.yaml -f compose.apps.yaml logs --tail=100
       - if: always()
         run: docker compose -f compose.yaml -f compose.apps.yaml down -v
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      POSTGRES_PASSWORD: ci-only-password
+      PORTAL_ADMIN_EMAIL: admin-kind@example.test
+      PORTAL_ADMIN_PASSWORD: ci-only-admin-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare local tools and signing key
+        run: |
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          echo "PORTAL_JWT_SECRET=$key" >> "$GITHUB_ENV"
+          GOBIN="$RUNNER_TEMP" go install sigs.k8s.io/kind@v0.29.0
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          kubectl version --client
+      - name: Build application images
+        run: docker compose -f compose.yaml -f compose.apps.yaml build
+      - name: Deploy into disposable kind cluster
+        run: bash scripts/kind-up.sh
+      - name: Exercise the business flow through the web service
+        run: |
+          kubectl --context kind-portal-colab port-forward service/web 4200:80 &
+          forward=$!
+          trap 'kill "$forward" || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4200/ -o /dev/null
+          python3 scripts/e2e.py
+      - if: failure()
+        run: |
+          kubectl --context kind-portal-colab get pods,services
+          kubectl --context kind-portal-colab get events --sort-by=.metadata.creationTimestamp | tail -60
+      - if: always()
+        run: kind delete cluster --name portal-colab
