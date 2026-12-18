@@ -85,6 +85,14 @@ jobs:
           "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
       - name: API and Chromium flows through nginx and gateway
         run: "$RUNNER_TEMP/browser/bin/python scripts/browser_e2e.py"
+      - name: Save desktop and mobile review images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-review
+          path: review/*.png
+          retention-days: 3
+          if-no-files-found: warn
       - name: Verify distributed traces and structured event logs
         run: |
           docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml logs --no-color --no-log-prefix request-service notification-service | python3 scripts/check_traces.py
