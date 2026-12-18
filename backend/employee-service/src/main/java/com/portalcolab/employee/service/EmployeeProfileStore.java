@@ -56,6 +56,12 @@ public class EmployeeProfileStore {
             .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND)));
     }
     @Transactional(readOnly=true)
+    public AdminSummary summary() {
+        return new AdminSummary(employees.countByActiveTrueAndProvisionedTrue(),
+            employees.countByActiveTrueAndProvisionedFalse(),employees.countByActiveFalse(),
+            departments.countByActiveTrue(),positions.countByActiveTrue());
+    }
+    @Transactional(readOnly=true)
     public List<EmployeeResponse> list() {
         return employees.findAllByOrderByFullName().stream().map(EmployeeResponse::from).toList();
     }

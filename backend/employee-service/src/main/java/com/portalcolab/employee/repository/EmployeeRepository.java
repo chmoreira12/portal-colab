@@ -11,4 +11,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, UUID> {
     boolean existsByPositionIdAndActiveTrue(UUID positionId);
     java.util.Optional<Employee> findByDepartmentIdAndRoleAndActiveTrueAndProvisionedTrue(UUID departmentId, String role);
     List<Employee> findAllByOrderByFullName();
+    long countByActiveTrueAndProvisionedTrue();
+    long countByActiveTrueAndProvisionedFalse();
+    long countByActiveFalse();
 }

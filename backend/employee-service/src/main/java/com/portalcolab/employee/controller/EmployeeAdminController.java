@@ -26,6 +26,7 @@ public class EmployeeAdminController {
         return registration.deactivate(id,authorization.substring(7));
     }
     @GetMapping public List<EmployeeResponse> list() { return profiles.list(); }
+    @GetMapping("/summary") public AdminSummary summary() { return profiles.summary(); }
     @GetMapping("/{id}/link")
     public Link link(@PathVariable UUID id) {
         var profile=profiles.get(id);
