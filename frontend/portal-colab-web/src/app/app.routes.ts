@@ -8,6 +8,7 @@ import { ProfileComponent } from './pages/profile.component';
 import { TeamComponent } from './pages/team.component';
 import { CatalogComponent } from './pages/catalog.component';
 import { EmployeesComponent } from './pages/employees.component';
+import { RequestsComponent } from './pages/requests.component';
 import { PlaceholderComponent } from './pages/placeholder.component';
 import { Role } from './core/auth.service';
 
@@ -19,7 +20,7 @@ export const routes:Routes=[
   {path:'change-password',component:ChangePasswordComponent,canActivate:[passwordRequired]},
   {path:'',component:ShellComponent,canActivate:[signedIn],canActivateChild:[signedIn],children:[
     {path:'',component:HomeComponent},
-    {path:'profile',component:ProfileComponent},page('requests','Requerimentos',['MANAGER','COLLABORATOR']),
+    {path:'profile',component:ProfileComponent},{path:'requests',component:RequestsComponent,canActivate:[roleGuard],data:{roles:['MANAGER','COLLABORATOR']}},
     {path:'team',component:TeamComponent,canActivate:[roleGuard],data:{roles:['MANAGER']}},page('reports','Relatórios',['MANAGER']),
     {path:'users',component:EmployeesComponent,canActivate:[roleGuard],data:{roles:['ADMIN']}},{path:'departments',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'departments'}},
     {path:'positions',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'positions'}},
