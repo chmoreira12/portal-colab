@@ -10,7 +10,7 @@ import { apiError } from '../core/api-error';
     <h1>{{kind === 'departments' ? 'Setores' : 'Cargos'}}</h1>
     <section class="panel">
       <h2>{{editing() ? 'Renomear registro' : 'Novo registro'}}</h2>
-      <form (ngSubmit)="save()">
+      <form (submit)="$event.preventDefault(); save()">
         <div class="field-grid">
           <label class="field">Nome<input [formControl]="name" maxlength="120" required /></label>
         </div>
