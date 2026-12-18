@@ -40,6 +40,8 @@ O commit 3284d599ae965d8ee1fc7b73796a29902fccff79 acrescenta a verificação do 
 
 O [CI 50344884461](https://github.com/chmoreira12/portal-colab/actions/runs/50344884461) aprovou os cinco jobs em 7228331. O Grafana opcional usa compose.grafana.yaml, senha própria e uma fonte Prometheus provisionada. O CI testa as regras de alerta com promtool, verifica a restrição de acesso anônimo e executa as oito consultas pela API do Grafana. A apresentação visual do painel não foi verificada. Não há Alertmanager ou entrega externa de alertas.
 
-Último commit de testes 600d73ed56d94a52a971804c07fd5aefb76a093a. O Chromium também solicita licença, cancela a primeira confirmação de rejeição, confirma o parecer e verifica os históricos de gerente e colaborador. O resultado desse teste acompanha o CI deste lote.
+Testes de navegador em 600d73ed56d94a52a971804c07fd5aefb76a093a. O Chromium também solicita licença, cancela a primeira confirmação de rejeição, confirma o parecer e verifica os históricos de gerente e colaborador. O resultado desse teste acompanha o CI deste lote.
 
-Próxima etapa sugerida é correlacionar logs estruturados entre os serviços. Férias fictícias sem saldo anual ou validação entre requerimentos distintos. Não expor portas internas publicamente.
+O [CI 50346822802](https://github.com/chmoreira12/portal-colab/actions/runs/50346822802) aprovou os cinco jobs em 2db2f00c7e44cab3b9c594548073e3f4dd3dff0b, último commit de implementação. O overlay compose.tracing.yaml ativa logs JSON e Micrometer Tracing com Brave e Zipkin em memória. scripts/check_traces.py confere os logs de criação e decisão pelo eventId, um rastro HTTP com gateway, Request, Identity e Employee, e o rastro Kafka com produtor e consumidor. Os dois rastros são ligados nos logs pelo ID do evento. A API do Zipkin foi validada, sem revisão visual da interface. A amostragem integral é local e opcional.
+
+Próxima etapa sugerida é revisar a apresentação dos painéis e a experiência de demonstração. A execução em agente Jenkins segue pendente. Férias fictícias sem saldo anual ou validação entre requerimentos distintos. Não expor portas internas publicamente.

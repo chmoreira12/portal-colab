@@ -147,3 +147,25 @@ docker run --rm --entrypoint /bin/promtool -v "$PWD/infrastructure/prometheus:/r
 ```
 
 Para encerrar a pilha com o Grafana, use `docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml down`. Esse comando preserva o volume do PostgreSQL.
+
+## Logs estruturados e rastreamento distribuído
+
+A partir da raiz e com o mesmo `.env` da pilha completa, inicie a configuração opcional de desenvolvimento.
+
+```bash
+docker compose -f compose.yaml -f compose.apps.yaml -f compose.tracing.yaml up --build -d --wait --wait-timeout 360
+```
+
+Abra [Zipkin](http://127.0.0.1:9411) e envie um requerimento fictício pelo portal. Aguarde a notificação. Consulte os eventos com o comando abaixo.
+
+```bash
+docker compose -f compose.yaml -f compose.apps.yaml -f compose.tracing.yaml logs --no-color --no-log-prefix request-service notification-service | grep -F '"eventId"'
+```
+
+1. Localize `Outbox event staged` e busque o valor de `traceId` no Zipkin. O rastro HTTP reúne a passagem pelo gateway, a autorização e a consulta do vínculo. Esse log ocorre antes do commit e, isoladamente, não comprova a gravação.
+2. Procure o mesmo `eventId` em `Kafka send acknowledged`. É a confirmação do broker. Se a transação do publicador falhar após o envio, o evento poderá reaparecer.
+3. Em `Notification event processed`, use o `traceId` para consultar a produção e o consumo Kafka. O publicador roda em segundo plano e inicia outro rastro. O `eventId` liga as etapas mesmo em novas tentativas. O log de processamento também pode ocorrer em uma entrega repetida.
+
+O overlay ativa logs JSON nos aplicativos Java, propagação W3C e amostragem de 100% para testes. O Zipkin fica no loopback, sem autenticação, com armazenamento em memória. Os rastros podem incluir caminhos e identificadores. Use dados fictícios em ambiente local confiável. O Compose básico e o kind continuam sem exportação. Para combinar com os painéis, acrescente `-f compose.metrics.yaml -f compose.grafana.yaml` antes de `up` e configure a senha do Grafana.
+
+Após enviar e decidir um requerimento, repita o comando de logs substituindo o filtro `grep` por `python3 scripts/check_traces.py`. Execute logo após o fluxo, antes de recriar os contêineres. Para encerrar, use `docker compose -f compose.yaml -f compose.apps.yaml -f compose.tracing.yaml down` com os mesmos arquivos usados na inicialização.
