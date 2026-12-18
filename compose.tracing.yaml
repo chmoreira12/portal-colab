@@ -1,0 +1,32 @@
+x-tracing: &tracing
+  MANAGEMENT_TRACING_ENABLED: "true"
+  MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
+  MANAGEMENT_TRACING_PROPAGATION_TYPE: W3C
+  MANAGEMENT_ZIPKIN_TRACING_EXPORT_ENABLED: "true"
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+  LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+  SPRING_REACTOR_CONTEXT_PROPAGATION: auto
+
+services:
+  zipkin:
+    image: openzipkin/zipkin:3.5.1
+    ports:
+      - "127.0.0.1:9411:9411"
+    environment:
+      STORAGE_TYPE: mem
+      JAVA_OPTS: "-Xms64m -Xmx256m"
+
+  api-gateway:
+    environment: *tracing
+  identity-service:
+    environment: *tracing
+  employee-service:
+    environment: *tracing
+  request-service:
+    environment:
+      <<: *tracing
+      SPRING_KAFKA_TEMPLATE_OBSERVATION_ENABLED: "true"
+  notification-service:
+    environment:
+      <<: *tracing
+      SPRING_KAFKA_LISTENER_OBSERVATION_ENABLED: "true"
