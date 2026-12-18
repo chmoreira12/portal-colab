@@ -66,6 +66,9 @@ class RequestApplicationTest {
     }
     @Autowired TransactionTemplate transactions;
     @Autowired RequestEvents events;
+    @Autowired com.portalcolab.request.event.OutboxPublisher publisher;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.springframework.kafka.core.KafkaTemplate<String,String> kafka;
     @Autowired RequestService service;
     @Autowired JdbcTemplate jdbc;
 
@@ -109,6 +112,39 @@ class RequestApplicationTest {
             assertEquals(1,eventCount(id));
             assertEquals("REQUEST_APPROVED",jdbc.queryForObject(
                 "select event_type from request_outbox where request_id=?",String.class,id));
+        } finally {
+            jdbc.update("delete from request_outbox where request_id=?",id);
+            requests.deleteById(id);
+        }
+    }
+    @Test void failedPublicationRemainsPendingAndRetryKeepsEventIdentity() throws Exception {
+        var request=managerRequest();
+        transactions.executeWithoutResult(tx->{
+            var saved=requests.saveAndFlush(request);
+            events.created(saved,new EmployeeContext(saved.getEmployeeId(),saved.getDepartmentId(),"MANAGER",null));
+        });
+        var id=request.getId();
+        try {
+            var eventId=jdbc.queryForObject("select id from request_outbox where request_id=?",UUID.class,id);
+            org.mockito.Mockito.when(kafka.send(org.mockito.ArgumentMatchers.eq("portal.requests.v1"),
+                    org.mockito.ArgumentMatchers.eq(id.toString()),org.mockito.ArgumentMatchers.anyString()))
+                .thenReturn(java.util.concurrent.CompletableFuture.failedFuture(new IllegalStateException("Broker unavailable")))
+                .thenReturn(java.util.concurrent.CompletableFuture.completedFuture(null));
+            assertThrows(IllegalStateException.class,()->publisher.publishNext());
+            String published="select count(*) from request_outbox where request_id=? and published_at is not null";
+            assertEquals(0,jdbc.queryForObject(published,Integer.class,id));
+            assertTrue(publisher.publishNext());
+            assertEquals(1,jdbc.queryForObject(published,Integer.class,id));
+            assertFalse(publisher.publishNext());
+            var payload=org.mockito.ArgumentCaptor.forClass(String.class);
+            org.mockito.Mockito.verify(kafka,org.mockito.Mockito.times(2))
+                .send(org.mockito.ArgumentMatchers.eq("portal.requests.v1"),
+                    org.mockito.ArgumentMatchers.eq(id.toString()),payload.capture());
+            assertEquals(payload.getAllValues().getFirst(),payload.getAllValues().getLast());
+            var parsed=new com.fasterxml.jackson.databind.ObjectMapper().readTree(payload.getValue());
+            assertEquals(eventId.toString(),parsed.get("eventId").asText());
+            assertEquals("REQUEST_CREATED",parsed.get("eventType").asText());
+            assertEquals("ADMIN",parsed.get("recipientRole").asText());
         } finally {
             jdbc.update("delete from request_outbox where request_id=?",id);
             requests.deleteById(id);
