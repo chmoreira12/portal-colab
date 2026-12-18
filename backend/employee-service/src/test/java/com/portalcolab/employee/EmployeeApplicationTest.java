@@ -15,6 +15,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -181,5 +182,40 @@ class EmployeeApplicationTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         mvc.perform(get(download).header("Authorization","Bearer docs-member")).andExpect(status().isNotFound());
         mvc.perform(get(download).header("Authorization","Bearer docs-admin")).andExpect(status().isOk()).andExpect(content().bytes(bytes));
+    }
+    @Test
+    @Transactional
+    void reassignmentChangesTeamAndRecordsOnlySuccessfulChanges() throws Exception {
+        var admin=new CurrentIdentity(UUID.randomUUID(),"assignment-admin@example.test","ADMIN");
+        var member=new CurrentIdentity(UUID.randomUUID(),"assignment-member@example.test","COLLABORATOR");
+        org.mockito.Mockito.when(identities.current("edit-admin")).thenReturn(admin);
+        org.mockito.Mockito.when(identities.current("edit-member")).thenReturn(member);
+        var old=departments.saveAndFlush(new Department("Original team"));
+        var target=departments.saveAndFlush(new Department("Destination team"));
+        var position=positions.saveAndFlush(new Position("Assignment role"));
+        var next=positions.saveAndFlush(new Position("Next assignment role"));
+        var profile=new Employee(member.id(),member.email(),"Assignment Member","40000000001","E-1","COLLABORATOR",old,position);
+        profile.markProvisioned();
+        employees.saveAndFlush(profile);
+        String url="/api/admin/employees/"+member.id()+"/assignment";
+        String body="""
+            {"departmentId":"%s","positionId":"%s","previousDepartmentId":"%s","previousPositionId":"%s"}
+            """.formatted(target.getId(),next.getId(),old.getId(),position.getId());
+        mvc.perform(put(url).header("Authorization","Bearer edit-member").contentType("application/json").content(body))
+            .andExpect(status().isForbidden());
+        mvc.perform(put(url).header("Authorization","Bearer edit-admin").contentType("application/json").content(body))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.departmentId").value(target.getId().toString()))
+            .andExpect(jsonPath("$.positionId").value(next.getId().toString()))
+            .andExpect(jsonPath("$.role").value("COLLABORATOR"));
+        mvc.perform(put(url).header("Authorization","Bearer edit-admin").contentType("application/json").content(body))
+            .andExpect(status().isConflict());
+        org.junit.jupiter.api.Assertions.assertTrue(employees.findByDepartmentIdAndProvisionedTrueOrderByFullName(old.getId()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertEquals(member.id(),employees.findByDepartmentIdAndProvisionedTrueOrderByFullName(target.getId()).getFirst().getId());
+        mvc.perform(get("/api/admin/audit").header("Authorization","Bearer edit-member")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/audit").header("Authorization","Bearer edit-admin"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].actorId").value(admin.id().toString()))
+            .andExpect(jsonPath("$[0].targetId").value(member.id().toString()))
+            .andExpect(jsonPath("$[0].action").value("EMPLOYEE_REASSIGNED"))
+            .andExpect(jsonPath("$[0].cpf").doesNotExist());
     }
 }
