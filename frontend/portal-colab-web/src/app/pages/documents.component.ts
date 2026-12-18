@@ -15,7 +15,7 @@ const MAX_BYTES=5*1024*1024;
     @if(isAdmin) {
       <section class="panel">
         <h2>Publicar documento</h2>
-        <form (ngSubmit)="publish()">
+        <form (submit)="$event.preventDefault(); publish()">
           <div class="field-grid">
             <label class="field">Título<input [formControl]="title" maxlength="150" [readOnly]="busy()" required /></label>
             <label class="field">Arquivo PDF (até 5 MB)<input type="file" accept=".pdf,application/pdf" (change)="selectFile($event)" [disabled]="busy()" /></label>
