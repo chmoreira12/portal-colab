@@ -1,5 +1,7 @@
 """Check a completed API flow against the disposable Zipkin instance."""
 import json
+import os
+from pathlib import Path
 import re
 import sys
 import time
@@ -63,6 +65,8 @@ def main():
         consumers = services(kafka, "CONSUMER")
         if (expected <= servers and "request-service" in producers
                 and "notification-service" in consumers):
+            if output := os.environ.get("REVIEW_TRACE_FILE"):
+                Path(output).write_text(steps[STAGED]["traceId"])
             print("Zipkin verified HTTP propagation, Kafka spans and event correlation.")
             return
         if time.monotonic() >= deadline:

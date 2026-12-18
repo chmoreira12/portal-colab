@@ -90,6 +90,22 @@ jobs:
           "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
       - name: API and Chromium flows through nginx and gateway
         run: "$RUNNER_TEMP/browser/bin/python scripts/browser_e2e.py"
+      - name: Verify distributed traces and structured event logs
+        env:
+          REVIEW_TRACE_FILE: review/http-trace.txt
+        run: |
+          docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml logs --no-color --no-log-prefix request-service notification-service | python3 scripts/check_traces.py
+      - name: Verify Grafana authentication and dashboard queries
+        run: python3 scripts/check_grafana.py
+      - name: Review local Swagger UI, Grafana and Zipkin in Chromium
+        run: |
+          docker run --rm -d --name portal-swagger -p 127.0.0.1:8085:8080 \
+            -v "$PWD/docs/openapi.yaml:/spec/openapi.yaml:ro" \
+            -e SWAGGER_JSON=/spec/openapi.yaml -e VALIDATOR_URL=none \
+            -e SUPPORTED_SUBMIT_METHODS='[]' swaggerapi/swagger-ui:v5.17.14
+          trap 'docker stop portal-swagger' EXIT
+          curl --retry 10 --retry-connrefused --retry-all-errors -fsS http://127.0.0.1:8085/ -o /dev/null
+          "$RUNNER_TEMP/browser/bin/python" scripts/review_tools.py
       - name: Save desktop and mobile review images
         if: always()
         uses: actions/upload-artifact@v4
@@ -98,11 +114,6 @@ jobs:
           path: review/*.png
           retention-days: 3
           if-no-files-found: warn
-      - name: Verify distributed traces and structured event logs
-        run: |
-          docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml logs --no-color --no-log-prefix request-service notification-service | python3 scripts/check_traces.py
-      - name: Verify Grafana authentication and dashboard queries
-        run: python3 scripts/check_grafana.py
       - if: failure()
         run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml logs --tail=100
       - if: always()
