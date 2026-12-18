@@ -53,7 +53,7 @@ jobs:
       - run: npm test
       - run: npm run build
   end-to-end:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       POSTGRES_PASSWORD: ci-only-password
