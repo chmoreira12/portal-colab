@@ -9,6 +9,7 @@ import { TeamComponent } from './pages/team.component';
 import { CatalogComponent } from './pages/catalog.component';
 import { EmployeesComponent } from './pages/employees.component';
 import { RequestsComponent } from './pages/requests.component';
+import { ReceivedRequestsComponent } from './pages/received-requests.component';
 import { PlaceholderComponent } from './pages/placeholder.component';
 import { Role } from './core/auth.service';
 
@@ -21,6 +22,7 @@ export const routes:Routes=[
   {path:'',component:ShellComponent,canActivate:[signedIn],canActivateChild:[signedIn],children:[
     {path:'',component:HomeComponent},
     {path:'profile',component:ProfileComponent},{path:'requests',component:RequestsComponent,canActivate:[roleGuard],data:{roles:['MANAGER','COLLABORATOR']}},
+    {path:'received',component:ReceivedRequestsComponent,canActivate:[roleGuard],data:{roles:['MANAGER','ADMIN']}},
     {path:'team',component:TeamComponent,canActivate:[roleGuard],data:{roles:['MANAGER']}},page('reports','Relatórios',['MANAGER']),
     {path:'users',component:EmployeesComponent,canActivate:[roleGuard],data:{roles:['ADMIN']}},{path:'departments',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'departments'}},
     {path:'positions',component:CatalogComponent,canActivate:[roleGuard],data:{roles:['ADMIN'],kind:'positions'}},

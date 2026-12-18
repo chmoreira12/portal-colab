@@ -36,6 +36,7 @@ export class ShellComponent {
   private readonly items:MenuItem[]=[
     {label:'Início',path:'/'},{label:'Meu perfil',path:'/profile'},
     {label:'Requerimentos',path:'/requests',roles:['MANAGER','COLLABORATOR']},
+    {label:'Requerimentos recebidos',path:'/received',roles:['MANAGER','ADMIN']},
     {label:'Minha equipe',path:'/team',roles:['MANAGER']},
     {label:'Relatórios',path:'/reports',roles:['MANAGER']},
     {label:'Usuários',path:'/users',roles:['ADMIN']},
