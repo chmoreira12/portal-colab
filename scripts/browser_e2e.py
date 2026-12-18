@@ -67,7 +67,9 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch()
         try:
             expect.set_options(timeout=15000)
-            browser_flow(browser.new_page(viewport={"width": 1440, "height": 960}))
+            context = browser.new_context(viewport={"width": 1440, "height": 960})
+            browser_flow(context.new_page())
+            context.close()
             print("Chromium passed: guards, login, catalog, audit and logout.")
         finally:
             browser.close()
