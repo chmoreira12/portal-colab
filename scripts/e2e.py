@@ -101,7 +101,13 @@ def main(*, prepare_browser=False):
     _, first = employee("first", "MANAGER", origin)
     _, second = employee("second", "MANAGER", destination)
     member_id, member = employee("member", "COLLABORATOR", origin)
-    api("GET", "/api/admin/audit", member, expected=403)
+    for token in (first, member):
+        for resource in ("audit", "employees", "employees/summary", "departments",
+                         "positions", "announcements", "documents"):
+            api("GET", "/api/admin/" + resource, token, expected=403)
+    api("GET", "/api/employees/team", member, expected=403)
+    api("GET", "/api/employees/request-context", member, expected=404)
+    api("GET", f"/api/admin/employees/{member_id}/link", admin, expected=404)
     assert any(e["id"] == member_id for e in api("GET", "/api/employees/team", first))
     assert not any(e["id"] == member_id for e in api("GET", "/api/employees/team", second))
 
