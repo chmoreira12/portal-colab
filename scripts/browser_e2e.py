@@ -175,7 +175,9 @@ def mobile_navigation(browser, role, email):
         expect(menu).to_be_hidden()
         expect(page).to_have_url(e2e.BASE + path)
         expect(page.locator("main h1").first).to_be_visible()
-        page.wait_for_load_state("networkidle")
+        expect(page.get_by_text("Carregando", exact=False)).to_have_count(0)
+        if path == "/calendar":
+            expect(page.get_by_text("Períodos do mês", exact=True)).to_be_visible()
         expect(page.get_by_role("alert")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (role, path)
         if path in ("/", "/calendar", "/received", "/users"):
