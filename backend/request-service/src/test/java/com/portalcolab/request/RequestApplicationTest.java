@@ -150,4 +150,29 @@ class RequestApplicationTest {
             requests.deleteById(id);
         }
     }
+
+    @Autowired com.portalcolab.request.service.RequestSubmission submissions;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.portalcolab.request.integration.EmployeeClient employees;
+
+    @Test
+    @Transactional
+    void submissionKeysBelongToOneEmployeeAndDoNotRepeatCreationEvents() {
+        UUID key = UUID.randomUUID();
+        var input = new com.portalcolab.request.dto.CreateRequest(RequestType.PATERNITY_LEAVE,
+            null, LocalDate.of(2028,1,1), LocalDate.of(2028,1,2), "Test leave");
+        Set<UUID> ids = new HashSet<>();
+        for (int i = 0; i < 2; i++) {
+            var user = new CurrentIdentity(UUID.randomUUID(), "user" + i + "@example.test", "MANAGER");
+            org.mockito.Mockito.when(employees.current(user, "test-token"))
+                .thenReturn(new EmployeeContext(user.id(), UUID.randomUUID(), "MANAGER", null));
+            var first = submissions.submit(user, "test-token", input, key);
+            var replay = submissions.submit(user, "test-token", input, key);
+            assertEquals(first.id(), replay.id());
+            assertEquals(user.id(), replay.employeeId());
+            requests.flush();
+            assertEquals(1, eventCount(first.id()));
+            assertTrue(ids.add(first.id()));
+        }
+    }
 }
