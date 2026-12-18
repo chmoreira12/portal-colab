@@ -140,4 +140,46 @@ class EmployeeApplicationTest {
         mvc.perform(get(management).header("Authorization","Bearer notice-admin"))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].active").value(false));
     }
+    @Test
+    @Transactional
+    void pdfDocumentsRequireAuthorizationAndKeepDeactivatedFilesPrivate() throws Exception {
+        var admin=new CurrentIdentity(UUID.randomUUID(),"docs-admin@example.test","ADMIN");
+        var member=new CurrentIdentity(UUID.randomUUID(),"docs-member@example.test","COLLABORATOR");
+        org.mockito.Mockito.when(identities.current("docs-admin")).thenReturn(admin);
+        org.mockito.Mockito.when(identities.current("docs-member")).thenReturn(member);
+        var department=departments.saveAndFlush(new Department("Documents department"));
+        var position=positions.saveAndFlush(new Position("Documents position"));
+        var profile=new Employee(member.id(),member.email(),"Document Member","30000000001","D-1","COLLABORATOR",department,position);
+        profile.markProvisioned();
+        employees.saveAndFlush(profile);
+        String management="/api/admin/documents",published="/api/documents";
+        byte[] bytes="%PDF-1.4\n% fictitious header".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        var pdf=new org.springframework.mock.web.MockMultipartFile("file","example.pdf","application/pdf",bytes);
+        var invalid=new org.springframework.mock.web.MockMultipartFile("file","fake.pdf","application/pdf",new byte[]{1,2,3});
+        mvc.perform(get(published)).andExpect(status().isUnauthorized());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(management)
+            .file(pdf).param("title","Test").header("Authorization","Bearer docs-member")).andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(management)
+            .file(invalid).param("title","Test").header("Authorization","Bearer docs-admin")).andExpect(status().isBadRequest());
+        var result=mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(management)
+            .file(pdf).param("title","Fictitious document").header("Authorization","Bearer docs-admin"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.sizeBytes").value(bytes.length))
+            .andExpect(jsonPath("$.content").doesNotExist()).andReturn();
+        String id=com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(),"$.id");
+        String download=published+"/"+id+"/download";
+        mvc.perform(get(published).header("Authorization","Bearer docs-member"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].title").value("Fictitious document"))
+            .andExpect(jsonPath("$[0].content").doesNotExist());
+        mvc.perform(get(download)).andExpect(status().isUnauthorized());
+        mvc.perform(get(download).header("Authorization","Bearer docs-member"))
+            .andExpect(status().isOk()).andExpect(content().bytes(bytes))
+            .andExpect(content().contentType("application/pdf"))
+            .andExpect(header().string("X-Content-Type-Options","nosniff"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(management+"/"+id+"/deactivate")
+            .header("Authorization","Bearer docs-admin")).andExpect(status().isOk());
+        mvc.perform(get(published).header("Authorization","Bearer docs-member"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(download).header("Authorization","Bearer docs-member")).andExpect(status().isNotFound());
+        mvc.perform(get(download).header("Authorization","Bearer docs-admin")).andExpect(status().isOk()).andExpect(content().bytes(bytes));
+    }
 }
