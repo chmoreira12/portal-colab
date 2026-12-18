@@ -24,7 +24,7 @@ POST/PUT recebem {"name":"Tecnologia da Informação"} (não vazio, até 120 car
 - GET /api/admin/employees/{id}/link (ADMIN): vínculo mínimo usado pelo Identity Service para confirmar a existência do perfil antes de provisionar conta.
 - GET /api/employees/me (MANAGER/COLLABORATOR): perfil próprio provisionado.
 - GET /api/employees/team (MANAGER): colaboradores provisionados do próprio setor, sem CPF.
-- PUT /api/admin/employees/{id}/deactivate (ADMIN): desativa primeiro a conta e depois o perfil. Cadastro pendente deve ser concluído antes de desativar. Não há exclusão, cancelamento, edição de vínculo ou reativação.
+- PUT /api/admin/employees/{id}/deactivate (ADMIN): desativa primeiro a conta e depois o perfil. Cadastro pendente deve ser concluído antes de desativar. Não há exclusão, cancelamento ou reativação.
 - Uma reserva de gerente por setor é garantida por índice único. Uma reserva pendente também ocupa a vaga.
 
 Fluxo: reservar perfil em transação local, confirmar vínculo no Employee Service a partir do Identity Service, provisionar conta com mesmo UUID e senha BCrypt, marcar perfil como provisionado. Senha não persistida no Employee Service. Uma falha depois de criar a conta e antes de marcar o perfil deixa o cadastro pendente; repetir o mesmo ID reconcilia o estado. O perfil já existe, mas uma conta pode autenticar antes da confirmação final; endpoints profissionais rejeitam perfis pendentes. Na retomada, usar a senha temporária original; se a conta já foi criada, provisionar novamente não altera sua senha. Testes ponta a ponta e de concorrência de desativação ainda necessários. Não expor APIs internas por gateway público.
@@ -52,3 +52,31 @@ Publicação JSON {title, body} (não vazios, 150 e 4000 caracteres respectivame
 | GET | /api/documents/{id}/download | ADMIN/MANAGER/COLLABORATOR |
 
 POST multipart/form-data com campos title (não vazio, até 150 caracteres) e file (PDF, até 5 MiB). 201 retorna metadados {id,title,sizeBytes,publishedAt,deactivatedAt}; listagens não retornam bytes. Arquivos armazenados no banco employee (BYTEA). Validação de tamanho e cinco bytes iniciais (%PDF-); não é validação integral do formato nem análise de conteúdo malicioso. Uso local com arquivos fictícios/confiáveis. Download retorna application/pdf como anexo com nome gerado pelo servidor, sem cache, exige autenticação e estado atual da conta. Profissionais somente acessam documentos ativos e precisam de perfil provisionado; ADMIN pode baixar histórico inativo. Desativação preserva arquivo e registra autor e data; sem edição/reativação. Não há armazenamento externo, antivírus ou quotas globais nesta versão.
+
+## Edição de vínculo
+
+PUT /api/admin/employees/{id}/assignment exige ADMIN e recebe quatro UUIDs.
+
+```json
+{
+  "departmentId": "00000000-0000-4000-8000-000000000001",
+  "positionId": "00000000-0000-4000-8000-000000000002",
+  "previousDepartmentId": "00000000-0000-4000-8000-000000000003",
+  "previousPositionId": "00000000-0000-4000-8000-000000000004"
+}
+```
+
+Os campos previous representam os valores exibidos quando a edição começou. O servidor bloqueia o perfil e compara os valores antes de gravar. Exige profissional ativo e provisionado e setor e cargo ativos. Um pedido sem alteração devolve o perfil sem novo evento. O papel, a conta e a senha são preservados.
+
+- 200 devolve o perfil atualizado.
+- 400 indica campos inválidos ou destino indisponível.
+- 404 indica perfil inexistente.
+- 409 indica vínculo desatualizado, perfil pendente/inativo ou conflito de gerente único. Recarregue os dados antes de editar novamente.
+
+A equipe atual determina a visibilidade dos requerimentos do colaborador, inclusive os anteriores à transferência. O setor registrado no requerimento permanece o da submissão. Notificações já emitidas mantêm o destinatário original. A troca de setor de um gerente pode deixar a equipe anterior sem gestor.
+
+## Auditoria administrativa
+
+GET /api/admin/audit exige ADMIN e retorna até 50 eventos em ordem decrescente de id. Use ?before=ID com o último id recebido para consultar a página anterior. Cada evento contém id, occurredAt, actorId, action e targetId. Operações internas sem identidade autenticada têm actorId nulo.
+
+A migração V7 inicia o histórico de alterações de setores, cargos, reservas de perfil, conclusão de cadastro, transferência, desativação e publicação ou retirada de comunicados e documentos. O registro participa da transação local. Uma reserva confirmada pode aparecer mesmo que o provisionamento remoto falhe depois. Não são armazenados corpos das requisições, senhas, CPF, conteúdo de arquivos nem valores anteriores e novos. O escopo exclui leituras, tentativas recusadas, operações dos outros serviços e registros anteriores à migração.
