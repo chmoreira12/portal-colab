@@ -1,6 +1,8 @@
 """Run the API suite and reuse its disposable account in a real browser."""
 from playwright.sync_api import expect, sync_playwright
 
+from datetime import date, timedelta
+
 import e2e
 
 
@@ -61,8 +63,46 @@ def browser_flow(page):
         expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
 
 
+def request_flow(member, manager):
+    member_menu = sign_in(member, e2e.BASE, e2e.employee_email("browser"))
+    expect(member_menu.locator('a[href="/received"]')).to_have_count(0)
+    expect(member_menu.locator('a[href="/users"]')).to_have_count(0)
+    member_menu.get_by_role("link", name="Requerimentos", exact=True).click()
+    member.locator('select[formControlName="split"]').select_option("20+10")
+    dates = member.locator('input[type="date"]')
+    start = date.today() + timedelta(days=90)
+    dates.nth(0).fill(start.isoformat())
+    dates.nth(1).fill((start + timedelta(days=30)).isoformat())
+    member.get_by_role("button", name="Enviar requerimento").click()
+    expect(member.get_by_text("Requerimento enviado.", exact=True)).to_be_visible()
+    details = member.locator("app-request-details")
+    expect(details).to_have_count(1)
+    expect(details).to_contain_text("Pendente")
+
+    manager_menu = sign_in(manager, e2e.BASE, e2e.employee_email("first"))
+    expect(manager_menu.locator('a[href="/users"]')).to_have_count(0)
+    manager_menu.locator('a[href="/received"]').click()
+    expect(manager.get_by_text("Solicitante: Test browser", exact=True)).to_be_visible()
+    manager.get_by_role("button", name="Analisar", exact=True).click()
+    manager.locator('select[formControlName="decision"]').select_option("APPROVED")
+    confirm = manager.get_by_role("button", name="Confirmar decisão")
+    expect(confirm).to_be_disabled()
+    opinion = "Approved " + e2e.RUN
+    manager.locator('textarea[formControlName="opinion"]').fill(opinion)
+    manager.once("dialog", lambda dialog: dialog.accept())
+    confirm.click()
+    expect(manager.get_by_text("Decisão registrada.", exact=True)).to_be_visible()
+    manager.locator("select").select_option("APPROVED")
+    expect(manager.locator("app-request-details")).to_contain_text(opinion)
+    expect(manager.get_by_role("button", name="Analisar", exact=True)).to_have_count(0)
+
+    member.get_by_role("button", name="Atualizar", exact=True).click()
+    expect(details).to_contain_text("Aprovado")
+    expect(details).to_contain_text(opinion)
+
+
 if __name__ == "__main__":
-    e2e.main()
+    e2e.main(prepare_browser=True)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
@@ -70,6 +110,7 @@ if __name__ == "__main__":
             context = browser.new_context(viewport={"width": 1440, "height": 960})
             browser_flow(context.new_page())
             context.close()
-            print("Chromium passed: guards, login, catalog, audit and logout.")
+            request_flow(browser.new_page(), browser.new_page())
+            print("Chromium passed: administration, employee submission and manager approval.")
         finally:
             browser.close()
