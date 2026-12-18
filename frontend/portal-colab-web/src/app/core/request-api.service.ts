@@ -44,7 +44,9 @@ export class RequestApi {
       this.pendingCount.set(counts.filter(count=>count.status==='SUBMITTED').reduce((total,count)=>total+count.total,0))));
   }
   mine() { return this.http.get<PortalRequest[]>(this.url+'/mine'); }
-  submit(input:CreateRequest) { return this.http.post<PortalRequest>(this.url,input); }
+  submit(input:CreateRequest, key:string) {
+    return this.http.post<PortalRequest>(this.url,input,{headers:{'Idempotency-Key':key}});
+  }
   received(status:RequestStatus) { return this.http.get<PortalRequest[]>(this.url+'/received',{params:{status}}); }
   review(id:string, decision:ReviewDecision, opinion:string) { return this.http.put<PortalRequest>(this.url+'/'+id+'/review',{decision,opinion}); }
 }

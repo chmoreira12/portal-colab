@@ -62,6 +62,7 @@ type Split = keyof typeof splits;
 export class RequestsComponent {
   private readonly api=inject(RequestApi);
   private readonly fb=inject(FormBuilder).nonNullable;
+  private pending?: {payload:string; key:string};
   readonly requests=signal<PortalRequest[]>([]);
   readonly busy=signal(false);
   readonly error=signal('');
@@ -104,9 +105,14 @@ export class RequestsComponent {
       input={type:value.type,startDate:value.startDate,endDate:value.endDate,justification:value.justification.trim()};
     }
     this.busy.set(true);
-    this.api.submit(input).subscribe({
+    const payload=JSON.stringify(input);
+    if(this.pending?.payload!==payload) {
+      this.pending={payload,key:crypto.randomUUID()};
+    }
+    this.api.submit(input,this.pending.key).subscribe({
       next: item => {
-        this.requests.update(items=>[item,...items]);
+        this.pending=undefined;
+        this.requests.update(items=>[item,...items.filter(previous=>previous.id!==item.id)]);
         this.form.reset();this.message.set('Requerimento enviado.');this.busy.set(false);
       },
       error: error => {
