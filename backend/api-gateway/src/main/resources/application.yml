@@ -32,7 +32,7 @@ spring:
                 allowed-origins:
                   - "${PORTAL_WEB_ORIGIN:http://localhost:4200}"
                 allowed-methods: [GET, POST, PUT, OPTIONS]
-                allowed-headers: [Authorization, Content-Type]
+                allowed-headers: [Authorization, Content-Type, Idempotency-Key]
                 allow-credentials: false
                 max-age: 600
 server:

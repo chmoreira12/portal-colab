@@ -65,7 +65,7 @@ class GatewayRoutingTest {
     @Test void corsAllowsConfiguredFrontendOnly() {
         client.options().uri("/api/requests").header("Origin","http://localhost:4200")
             .header("Access-Control-Request-Method","POST")
-            .header("Access-Control-Request-Headers","authorization,content-type")
+            .header("Access-Control-Request-Headers","authorization,content-type,idempotency-key")
             .exchange().expectStatus().isOk()
             .expectHeader().valueEquals("Access-Control-Allow-Origin","http://localhost:4200");
         client.options().uri("/api/requests").header("Origin","https://untrusted.example")
