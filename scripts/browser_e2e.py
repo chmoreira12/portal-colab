@@ -4,10 +4,10 @@ from playwright.sync_api import expect, sync_playwright
 import e2e
 
 
-def sign_in(page, base):
+def sign_in(page, base, email=e2e.ADMIN_EMAIL):
     page.goto(base + "/audit")
     expect(page.get_by_role("heading", name="Bem-vindo")).to_be_visible()
-    page.locator('input[autocomplete="username"]').fill(e2e.ADMIN_EMAIL)
+    page.locator('input[autocomplete="username"]').fill(email)
     page.locator('input[autocomplete="current-password"]').fill(e2e.FINAL)
     with page.expect_response(lambda response: response.url.endswith("/api/auth/login")) as login:
         page.get_by_role("button", name="Entrar").click()

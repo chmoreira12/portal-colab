@@ -68,7 +68,11 @@ def eventually_notification(token, request_id, event_type):
     raise AssertionError(f"Timed out waiting for {event_type}")
 
 
-def main():
+def employee_email(label):
+    return f"{label}-{RUN}@example.test"
+
+
+def main(*, prepare_browser=False):
     with urllib.request.urlopen(BASE + "/", timeout=10) as response:
         assert response.status == 200
     admin = login(ADMIN_EMAIL, ADMIN_PASSWORD)
@@ -84,7 +88,7 @@ def main():
 
     def employee(label, role, department):
         identifier = str(uuid.uuid4())
-        data = {"id": identifier, "email": label + "-" + RUN + "@example.test",
+        data = {"id": identifier, "email": employee_email(label),
                 "fullName": "Test " + label, "cpf": str(uuid.uuid4().int % 10**11).zfill(11),
                 "registration": label + "-" + RUN, "role": role,
                 "departmentId": department, "positionId": position, "password": TEMP}
@@ -160,6 +164,8 @@ def main():
     assert [n["eventId"] for n in api("GET", "/api/notifications", member) if n["requestId"] == rid] == [notification["eventId"]]
     api("PUT", "/api/admin/employees/" + member_id + "/deactivate", admin)
     api("GET", "/api/requests/mine", member, expected=401)
+    if prepare_browser:
+        employee("browser", "COLLABORATOR", origin)
     print("E2E passed: real services, transfer, forbidden reviews, concurrent review, Kafka notification and deactivation.")
 
 
