@@ -8,17 +8,25 @@ import org.springframework.transaction.annotation.*;
 @Service
 @Transactional(propagation=Propagation.MANDATORY)
 public class RequestEvents {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(RequestEvents.class);
+
     private final OutboxRepository outbox;
     public RequestEvents(OutboxRepository outbox) { this.outbox=outbox; }
 
     public void created(EmployeeRequest request, EmployeeContext context) {
         boolean manager="MANAGER".equals(context.role());
-        outbox.save(new OutboxEvent(request.getId(),"REQUEST_CREATED",
+        stage(new OutboxEvent(request.getId(),"REQUEST_CREATED",
             manager ? null : context.managerId(),manager ? "ADMIN" : null));
     }
 
     public void reviewed(EmployeeRequest request) {
-        outbox.save(new OutboxEvent(request.getId(),"REQUEST_"+request.getStatus().name(),
+        stage(new OutboxEvent(request.getId(),"REQUEST_"+request.getStatus().name(),
             request.getEmployeeId(),null));
+    }
+
+    private void stage(OutboxEvent event) {
+        outbox.save(event);
+        log.atInfo().addKeyValue("eventId", event.getId())
+            .addKeyValue("eventType", event.getEventType()).log("Outbox event staged");
     }
 }

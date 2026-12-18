@@ -8,6 +8,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class RequestEventListener {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(RequestEventListener.class);
+
     private final ObjectMapper json;
     private final NotificationIngestion ingestion;
     public RequestEventListener(ObjectMapper json,NotificationIngestion ingestion) {
@@ -15,6 +17,9 @@ public class RequestEventListener {
     }
     @KafkaListener(topics="${portal.events.topic}")
     public void consume(String payload) throws JsonProcessingException {
-        ingestion.accept(json.readValue(payload,RequestEventMessage.class));
+        var event = json.readValue(payload, RequestEventMessage.class);
+        ingestion.accept(event);
+        log.atInfo().addKeyValue("eventId", event.eventId())
+            .addKeyValue("eventType", event.eventType()).log("Notification event processed");
     }
 }

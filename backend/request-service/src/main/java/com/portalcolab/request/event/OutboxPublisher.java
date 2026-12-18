@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OutboxPublisher {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OutboxPublisher.class);
+
     private final OutboxRepository outbox;
     private final KafkaTemplate<String,String> kafka;
     private final ObjectMapper json;
@@ -30,6 +32,8 @@ public class OutboxPublisher {
         try {
             var payload=json.writeValueAsString(RequestEventMessage.from(event));
             kafka.send(topic,event.getRequestId().toString(),payload).get(15,TimeUnit.SECONDS);
+            log.atInfo().addKeyValue("eventId", event.getId())
+                .addKeyValue("eventType", event.getEventType()).log("Kafka send acknowledged");
             event.markPublished(Instant.now());
             return true;
         } catch(InterruptedException ex) {
