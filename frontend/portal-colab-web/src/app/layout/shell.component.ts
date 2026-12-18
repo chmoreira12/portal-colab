@@ -18,7 +18,7 @@ interface MenuItem {label:string; path:string; roles?:Role[];}
         <button mat-button (click)="logout()">Sair</button>
       </aside>
       <div class="main-area">
-        <header><button mat-button class="mobile-menu" (click)="open.update(v=>!v)" [attr.aria-expanded]="open()">Menu</button><span>Portal do colaborador</span><span class="identity">{{auth.account()?.email}}</span></header>
+        <header><button mat-button class="mobile-menu" (click)="toggleMenu()" [attr.aria-expanded]="open()">Menu</button><span>Portal do colaborador</span><span class="identity">{{auth.account()?.email}}</span></header>
         <main class="content"><router-outlet /></main>
       </div>
     </div>`,
@@ -47,6 +47,7 @@ export class ShellComponent {
     {label:'Notificações',path:'/notifications'},
     {label:'Configurações',path:'/settings'}
   ];
-  readonly menu=computed(()=>this.items.filter(item=>!item.roles||item.roles.includes(this.auth.account()!.role)));
+  readonly menu=computed(()=>this.items.filter(item=>!item.roles||!!this.auth.account() && item.roles.includes(this.auth.account()!.role)));
+  toggleMenu():void {this.open.update(value=>!value);}
   logout():void{this.auth.clear();void this.router.navigateByUrl('/login');}
 }
