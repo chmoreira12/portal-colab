@@ -2,15 +2,52 @@
 
 Portal corporativo de autoatendimento para portfólio, independente do Portal do Colaborador anterior.
 
-Stack planejada: Java 21, Spring Boot, Angular, microsserviços, REST, Kafka, PostgreSQL, Redis, Flyway, Docker, Jenkins, GitHub Actions e Kubernetes.
+Stack: Java 21, Spring Boot, Angular, microsserviços, REST, Kafka, PostgreSQL, Redis, Flyway, Docker, Jenkins, GitHub Actions e Kubernetes.
 
 ## Documentação
 - [Instruções para agentes](AGENTS.md)
 - [Arquitetura](docs/architecture/overview.md)
 - [Regras de negócio](docs/business-rules/requirements.md)
 - [Estado atual](docs/continuity/current-state.md)
+- [Contrato OpenAPI das 37 operações públicas](docs/openapi.yaml)
 
-Projeto em construção. Somente dados fictícios.
+## Demonstração local com três perfis
+
+Use somente dados fictícios. Tenha Python 3.9+, Docker e Docker Compose v2 com suporte a `--wait`. Libere as portas 4200, 8080, 5432, 6379 e 9092 antes de iniciar. Se a pilha normal já estiver rodando, pare-a sem remover volumes. Na raiz do repositório, execute
+
+```bash
+python3 scripts/demo.py
+```
+
+A primeira execução compila as imagens, cria o projeto Compose `portal-colab-demo` e prepara os dados pela API. Acesse [o portal](http://127.0.0.1:4200) com as credenciais exibidas no terminal. Guarde o arquivo local `.env.demo` em sigilo. O script já conclui a troca inicial de senha. Se trocar uma senha pela interface, o arquivo não é atualizado automaticamente.
+
+1. Entre como **colaborador**, abra o histórico e consulte o parecer da solicitação rejeitada. Confira as férias aprovadas no calendário, avançando um mês se necessário.
+2. Em outra aba, entre como **gerente**. Abra os recebidos e decida o pedido pendente da equipe com um parecer. Volte à aba do colaborador e consulte o histórico e as notificações. A entrega via Kafka pode levar alguns segundos.
+3. Como **administrador**, analise o pedido do gerente. Publique um comunicado ou um PDF fictício e consulte a auditoria. Confira a publicação na conta do colaborador.
+
+```bash
+python3 scripts/demo.py accounts  # mostra as credenciais iniciais
+python3 scripts/demo.py down      # preserva o PostgreSQL
+python3 scripts/demo.py           # reinicia sem repetir a carga inicial
+python3 scripts/demo_load.py      # 60 leituras locais com quatro clientes
+```
+
+O comando `python3 scripts/demo.py check` confere o cenário inicial e pode falhar depois que você decidir pedidos ou alterar senhas. A medição de leituras serve para comparar execuções locais. Ela não estima capacidade de produção.
+
+**Para descartar os dados da demonstração**, use `python3 scripts/demo.py reset --confirm`. Isso remove os volumes do projeto de demonstração, as credenciais e o marcador de inicialização. Se a carga inicial for interrompida depois de criar contas, descarte a demonstração incompleta antes de recomeçar. A pilha normal usa outro projeto e volume, mas compartilha as imagens locais.
+
+## Consultar a API
+
+Importe `docs/openapi.yaml` no seu cliente de API. Para consultar a documentação com Swagger UI em modo de leitura, execute na raiz e abra [a documentação local](http://127.0.0.1:8085). Use Ctrl+C para encerrar.
+
+```bash
+docker run --rm -p 127.0.0.1:8085:8080 \
+  -v "$PWD/docs/openapi.yaml:/spec/openapi.yaml:ro" \
+  -e SWAGGER_JSON=/spec/openapi.yaml -e VALIDATOR_URL=none \
+  -e SUPPORTED_SUBMIT_METHODS='[]' swaggerapi/swagger-ui:v5.17.14
+```
+
+O Nginx limita o login por endereço a uma requisição por segundo com rajada de 15. O gateway também limita cada conexão de origem por endereço a 60 tentativas por minuto por instância. Clientes atrás do mesmo proxy compartilham essa cota. Em caso de HTTP 429, aguarde antes de tentar novamente. PDFs de até 5 MiB passam por leitura com PDFBox e precisam ter páginas e estar sem criptografia. Essa verificação não detecta malware.
 
 ## Execução completa com Docker Compose
 
