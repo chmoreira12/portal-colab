@@ -18,8 +18,10 @@ TEMP = "Temporary-" + RUN
 FINAL = "Changed-" + RUN
 
 
-def call(method, path, token=None, body=None, expected=200):
+def call(method, path, token=None, body=None, expected=200, key=None):
     headers = {"Accept": "application/json"}
+    if key is not None:
+        headers["Idempotency-Key"] = key
     if token:
         headers["Authorization"] = "Bearer " + token
     data = None
@@ -100,10 +102,24 @@ def main():
     assert not any(e["id"] == member_id for e in api("GET", "/api/employees/team", second))
 
     start = (datetime.date.today() + datetime.timedelta(days=90)).isoformat()
-    request = api("POST", "/api/requests", member, {
-        "type": "VACATION", "vacationPeriods": [{"startDate": start, "days": 30}]
-    }, 201)
-    rid = request["id"]
+    payload = {"type": "VACATION", "vacationPeriods": [{"startDate": start, "days": 30}]}
+    key = str(uuid.uuid4())
+    invalid = {"type": "VACATION", "vacationPeriods": [{"startDate": start, "days": 10}]}
+    call("POST", "/api/requests", member, payload, 400, "invalid-key")
+    call("POST", "/api/requests", member, invalid, 400, key)
+    ready = threading.Barrier(2)
+
+    def submit():
+        ready.wait(timeout=10)
+        return call("POST", "/api/requests", member, payload, 201, key)[1]["id"]
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        attempts = [pool.submit(submit) for _ in range(2)]
+        rid, replay_id = [attempt.result() for attempt in attempts]
+    assert rid == replay_id
+    assert [r["id"] for r in api("GET", "/api/requests/mine", member)] == [rid]
+    changed = dict(payload, justification="Different content")
+    call("POST", "/api/requests", member, changed, 409, key)
     event = eventually_notification(first, rid, "REQUEST_CREATED")
     api("PUT", "/api/notifications/" + event["eventId"] + "/read", first, expected=204)
     assert any(n["eventId"] == event["eventId"] and n["readAt"] is not None
@@ -138,6 +154,8 @@ def main():
     winner = next(body for status, body in outcomes if status == 200)
     request = next(r for r in api("GET", "/api/requests/mine", member) if r["id"] == rid)
     assert request["status"] == winner["status"]
+    replay = call("POST", "/api/requests", member, payload, 201, key)[1]
+    assert replay["id"] == rid and replay["status"] == winner["status"]
     notification = eventually_notification(member, rid, "REQUEST_" + winner["status"])
     assert [n["eventId"] for n in api("GET", "/api/notifications", member) if n["requestId"] == rid] == [notification["eventId"]]
     api("PUT", "/api/admin/employees/" + member_id + "/deactivate", admin)
