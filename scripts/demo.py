@@ -26,11 +26,15 @@ def credentials():
             "PORTAL_ADMIN_PASSWORD": secrets.token_hex(20),
             **{"DEMO_" + role: secrets.token_hex(12) for role in ACCOUNTS}
         }
-        with ENV.open("x", encoding="utf-8") as output:
-            ENV.chmod(0o600)
+        with os.fdopen(os.open(ENV, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as output:
             for key, value in values.items():
                 output.write(f"{key}={value}\n")
-    return dict(line.split("=", 1) for line in ENV.read_text().splitlines() if line)
+    values = dict(line.split("=", 1) for line in ENV.read_text().splitlines() if line)
+    keys = {"POSTGRES_PASSWORD", "PORTAL_JWT_SECRET", "PORTAL_ADMIN_EMAIL",
+            "PORTAL_ADMIN_PASSWORD", *("DEMO_" + role for role in ACCOUNTS)}
+    if set(values) != keys or not all(values.values()):
+        sys.exit("Configuração incompleta ou inválida. Confira .env.demo.")
+    return values
 
 
 def compose(config, *args):
