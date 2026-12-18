@@ -62,13 +62,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Generate isolated signing key
-        run: echo "PORTAL_JWT_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+        run: |
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          echo "PORTAL_JWT_SECRET=$key" >> "$GITHUB_ENV"
       - name: Build application images
         run: docker compose -f compose.yaml -f compose.apps.yaml build
       - name: Start full stack
         run: docker compose -f compose.yaml -f compose.apps.yaml up -d --wait --wait-timeout 360
-      - name: API smoke and business flow through nginx and gateway
-        run: python3 scripts/e2e.py
+      - name: Install browser test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.55.0
+          "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
+      - name: API and Chromium flows through nginx and gateway
+        run: "$RUNNER_TEMP/browser/bin/python scripts/browser_e2e.py"
       - if: failure()
         run: docker compose -f compose.yaml -f compose.apps.yaml logs --tail=100
       - if: always()
