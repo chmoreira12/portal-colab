@@ -1,6 +1,7 @@
 package com.portalcolab.employee.config;
 
 import com.portalcolab.employee.integration.IdentityClient;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.*;
@@ -50,7 +51,8 @@ public class SecurityConfig {
             .formLogin(AbstractHttpConfigurer::disable)
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .addFilterBefore(filter, AnonymousAuthenticationFilter.class)
-            .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health").permitAll()
+            .authorizeHttpRequests(a -> a.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/employees/me", "/api/employees/request-context").hasAnyRole("COLLABORATOR","MANAGER")
                 .requestMatchers("/api/employees/team").hasRole("MANAGER")
