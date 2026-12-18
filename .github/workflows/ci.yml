@@ -73,9 +73,9 @@ jobs:
         run: |
           docker run --rm --entrypoint /bin/promtool -v "$PWD/infrastructure/prometheus:/rules:ro" -w /rules prom/prometheus:v3.5.0 test rules alerts.test.yml
       - name: Build application images
-        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml build
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml build
       - name: Start full stack
-        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml up -d --wait --wait-timeout 360
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml up -d --wait --wait-timeout 360
       - name: Verify Prometheus targets and gateway isolation
         run: python3 scripts/check_metrics.py
       - name: Install browser test dependencies
@@ -85,12 +85,15 @@ jobs:
           "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
       - name: API and Chromium flows through nginx and gateway
         run: "$RUNNER_TEMP/browser/bin/python scripts/browser_e2e.py"
+      - name: Verify distributed traces and structured event logs
+        run: |
+          docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml logs --no-color --no-log-prefix request-service notification-service | python3 scripts/check_traces.py
       - name: Verify Grafana authentication and dashboard queries
         run: python3 scripts/check_grafana.py
       - if: failure()
-        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml logs --tail=100
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml logs --tail=100
       - if: always()
-        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml down -v
+        run: docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml -f compose.tracing.yaml down -v
 
   kubernetes:
     runs-on: ubuntu-latest
