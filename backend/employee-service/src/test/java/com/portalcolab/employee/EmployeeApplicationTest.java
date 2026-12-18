@@ -154,9 +154,15 @@ class EmployeeApplicationTest {
         profile.markProvisioned();
         employees.saveAndFlush(profile);
         String management="/api/admin/documents",published="/api/documents";
-        byte[] bytes="%PDF-1.4\n% fictitious header".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] bytes;
+        try (var document = new org.apache.pdfbox.pdmodel.PDDocument();
+             var output = new java.io.ByteArrayOutputStream()) {
+            document.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+            document.save(output);
+            bytes = output.toByteArray();
+        }
         var pdf=new org.springframework.mock.web.MockMultipartFile("file","example.pdf","application/pdf",bytes);
-        var invalid=new org.springframework.mock.web.MockMultipartFile("file","fake.pdf","application/pdf",new byte[]{1,2,3});
+        var invalid=new org.springframework.mock.web.MockMultipartFile("file","fake.pdf","application/pdf","%PDF-1.4\\ntruncated".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         mvc.perform(get(published)).andExpect(status().isUnauthorized());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(management)
             .file(pdf).param("title","Test").header("Authorization","Bearer docs-member")).andExpect(status().isForbidden());

@@ -49,6 +49,12 @@ public class DocumentService {
         if(content.length<PDF_HEADER.length ||
             !java.util.Arrays.equals(content,0,PDF_HEADER.length,PDF_HEADER,0,PDF_HEADER.length))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"PDF header required");
+        try (var pdf = org.apache.pdfbox.Loader.loadPDF(content)) {
+            if (pdf.isEncrypted() || pdf.getNumberOfPages() < 1)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Readable PDF required");
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or protected PDF");
+        }
         var result=DocumentResponse.from(documents.saveAndFlush(new PortalDocument(title,content,author,Instant.now())));
         audit.record("DOCUMENT_PUBLISHED",result.id());
         return result;
