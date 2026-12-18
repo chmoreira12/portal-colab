@@ -24,6 +24,11 @@ jobs:
       POSTGRES_PASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v4
+      - name: Validate public API documentation
+        run: |
+          python3 -m venv "$RUNNER_TEMP/openapi"
+          "$RUNNER_TEMP/openapi/bin/pip" install openapi-spec-validator==0.7.2
+          "$RUNNER_TEMP/openapi/bin/python" -m openapi_spec_validator docs/openapi.yaml
       - run: docker compose config --quiet
       - run: docker compose up -d --wait --wait-timeout 180
       - run: |
