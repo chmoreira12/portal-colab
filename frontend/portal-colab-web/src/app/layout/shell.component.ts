@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { MatButtonModule } from '@angular/material/button';
 import { AuthService, Role } from '../core/auth.service';
 import { NotificationApi } from '../core/notification-api.service';
+import { RequestApi } from '../core/request-api.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 interface MenuItem {label:string; path:string; roles?:Role[];}
@@ -14,7 +15,7 @@ interface MenuItem {label:string; path:string; roles?:Role[];}
         <div class="logo">PORTAL <strong>COLAB</strong></div>
         <nav aria-label="Menu principal">
           @for(item of menu();track item.path) {
-            <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.path==='/'}" (click)="open.set(false)">{{item.label}} @if (item.path === '/notifications' && (notifications.unread() ?? 0) > 0) { <span class="count">{{notifications.unread()}}</span> }</a>
+            <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{exact:item.path==='/'}" (click)="open.set(false)">{{item.label}} @if (item.path === '/notifications' && (notifications.unread() ?? 0) > 0) { <span class="count">{{notifications.unread()}}</span> } @if (item.path === '/received' && (requests.pendingReceived() ?? 0) > 0) { <span class="count">{{requests.pendingReceived()}}</span> }</a>
           }
         </nav>
         <button mat-button (click)="logout()">Sair</button>
@@ -34,8 +35,13 @@ interface MenuItem {label:string; path:string; roles?:Role[];}
 export class ShellComponent {
   readonly auth=inject(AuthService);
   readonly notifications=inject(NotificationApi);
+  readonly requests=inject(RequestApi);
   constructor() {
     this.notifications.clearCount();
+    this.requests.clearPending();
+    if(this.auth.account()?.role==='MANAGER' || this.auth.account()?.role==='ADMIN') {
+      this.requests.receivedSummary().pipe(takeUntilDestroyed()).subscribe({error:()=>this.requests.clearPending()});
+    }
     this.notifications.refreshCount().pipe(takeUntilDestroyed()).subscribe({error:()=>{}});
   }
   private readonly router=inject(Router);

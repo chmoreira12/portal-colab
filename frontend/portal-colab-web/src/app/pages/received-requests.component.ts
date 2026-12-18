@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -52,6 +52,7 @@ import { apiError } from '../core/api-error';
 })
 export class ReceivedRequestsComponent {
   private readonly api=inject(RequestApi);
+  private readonly destroyRef=inject(DestroyRef);
   private readonly employeeApi=inject(EmployeeApi);
   private readonly auth=inject(AuthService);
   private readonly fb=inject(FormBuilder).nonNullable;
@@ -85,10 +86,13 @@ export class ReceivedRequestsComponent {
     this.cancel();
     this.error.set('');
     this.busy.set(true);
-    this.api.received(this.statusControl.value).subscribe({
-      next: items=>{this.items.set(items);this.busy.set(false);},
+    this.api.received(this.statusControl.value).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: items=>{this.items.set(items);this.busy.set(false);this.refreshPending();},
       error: error=>{this.error.set(apiError(error));this.busy.set(false);}
     });
+  }
+  private refreshPending():void {
+    this.api.receivedSummary().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({error:()=>this.api.clearPending()});
   }
   select(id:string):void {
     this.selected.set(id);
@@ -108,11 +112,12 @@ export class ReceivedRequestsComponent {
     this.busy.set(true);
     this.error.set('');
     this.message.set('');
-    this.api.review(id,decision,opinion.trim()).subscribe({
+    this.api.review(id,decision,opinion.trim()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ()=>{
         this.items.update(items=>items.filter(item=>item.id!==id));
         this.cancel();
         this.message.set('Decisão registrada.');
+        this.refreshPending();
         this.busy.set(false);
       },
       error: error=>{

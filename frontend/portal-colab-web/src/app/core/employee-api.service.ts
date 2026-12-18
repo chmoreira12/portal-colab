@@ -16,6 +16,13 @@ export interface EmployeeProfile {
   provisioned: boolean;
   active: boolean;
 }
+export interface AdminSummary {
+  activeEmployees:number;
+  pendingEmployees:number;
+  inactiveEmployees:number;
+  activeDepartments:number;
+  activePositions:number;
+}
 export interface TeamMember {
   id: string;
   fullName: string;
@@ -39,6 +46,7 @@ export interface CreateEmployee extends RegistrationData { password: string; }
 export class EmployeeApi {
   private readonly http = inject(HttpClient);
 
+  summary() { return this.http.get<AdminSummary>('/api/admin/employees/summary'); }
   list() { return this.http.get<EmployeeProfile[]>('/api/admin/employees'); }
   register(input: CreateEmployee) { return this.http.post<EmployeeProfile>('/api/admin/employees', input); }
   deactivate(id: string) { return this.http.put<EmployeeProfile>('/api/admin/employees/' + id + '/deactivate', null); }
