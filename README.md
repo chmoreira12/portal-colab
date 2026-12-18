@@ -123,3 +123,27 @@ python3 scripts/check_metrics.py
 Abra [Prometheus](http://127.0.0.1:9090) e consulte `up{job="portal"}` ou `sum by (service) (jvm_memory_used_bytes{job="portal",area="heap"})`. A coleta ocorre a cada 10 segundos com retenção de seis horas. O script verifica a coleta de métricas de JVM nos cinco serviços e espera HTTP 404 para /actuator/prometheus na porta 8080.
 
 Com essa opção, o Actuator muda para a porta 9091 interna de cada contêiner, inclusive a verificação de saúde. Os endpoints de métricas não exigem autenticação na rede do Compose. Use apenas em desenvolvimento local confiável. A interface do Prometheus fica vinculada ao loopback. Para encerrar, execute `docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml down`.
+
+## Grafana e alertas locais
+
+O Grafana é opcional. Para habilitá-lo, gere uma senha exclusiva com `openssl rand -hex 24` e defina `GRAFANA_ADMIN_PASSWORD` no `.env` local. Use o mesmo arquivo com as credenciais da pilha completa. Não versione esse arquivo.
+
+```bash
+docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml up --build -d --wait --wait-timeout 360
+```
+
+Acesse [Portal Colab · Serviços](http://127.0.0.1:3000/d/portal-services) com o usuário `admin` e a senha do Grafana. A conta é independente das contas do portal. O painel e a fonte Prometheus são carregados de `infrastructure/grafana` e devem ser alterados pelo repositório. Os dados locais do Grafana são descartáveis. A porta 3000 é publicada apenas em loopback.
+
+O painel mostra o resultado da última coleta, tempo em execução, requisições por segundo, duração média, erros 5xx, CPU, heap e threads por serviço. As taxas usam uma janela de dois minutos. Após iniciar, gere tráfego no portal e aguarde pelo menos duas coletas. Uma duração em branco pode indicar ausência de requisições. A coleta bem-sucedida não garante que todos os fluxos de negócio funcionem.
+
+Os [alertas no Prometheus](http://127.0.0.1:9090/alerts) também funcionam sem o Grafana. `PortalScrapeFailed` exige um alvo configurado com falha durante um minuto. `PortalServerErrors` exige média superior a 0,1 resposta 5xx por segundo durante dois minutos consecutivos por serviço. As regras são avaliadas a cada 30 segundos. Os limites são exemplos para desenvolvimento. Não há envio de notificações externas.
+
+Para validar a pilha, exporte a mesma variável de senha na sessão e execute os comandos abaixo. O segundo teste gera requisições anônimas à lista de profissionais e espera 401 para verificar as séries HTTP sem alterar dados.
+
+```bash
+python3 scripts/check_metrics.py
+python3 scripts/check_grafana.py
+docker run --rm --entrypoint /bin/promtool -v "$PWD/infrastructure/prometheus:/rules:ro" -w /rules prom/prometheus:v3.5.0 test rules alerts.test.yml
+```
+
+Para encerrar a pilha com o Grafana, use `docker compose -f compose.yaml -f compose.apps.yaml -f compose.metrics.yaml -f compose.grafana.yaml down`. Esse comando preserva o volume do PostgreSQL.

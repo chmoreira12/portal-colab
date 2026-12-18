@@ -34,8 +34,12 @@ O [CI 50294535505](https://github.com/chmoreira12/portal-colab/actions/runs/5029
 
 O [CI 50297429417](https://github.com/chmoreira12/portal-colab/actions/runs/50297429417) aprovou os cinco jobs no último commit de implementação 2430f641467329803023034da4eba8e6d74ec323. O POST de requerimentos aceita Idempotency-Key opcional por usuário (Flyway V4). Os testes verificam isolamento, evento único no outbox, rollback, concorrência, conflito e reenvio após decisão. Sem chave, cada envio ainda pode criar um registro. Ver docs/api-contracts/request.md.
 
-O teste de navegador em ec74b145c0156b1df9f11eb8f0333124a6f2e918 usa sessões separadas para colaborador e gerente. Simula perda da resposta após o envio de férias de 20 + 10 dias e confere a chave e o ID no reenvio. Verifica parecer obrigatório, aprovação e histórico nas duas sessões. O provisionamento é feito pela API. A reprovação pela interface e o reenvio após sair da tela ficam fora desse cenário. Consulte a execução do GitHub Actions do commit de documentação para o resultado do lote.
+O teste de navegador em ec74b145c0156b1df9f11eb8f0333124a6f2e918 usa sessões separadas para colaborador e gerente. Simula perda da resposta após o envio de férias de 20 + 10 dias e confere a chave e o ID no reenvio. Verifica parecer obrigatório, aprovação e histórico nas duas sessões. O provisionamento é feito pela API. O reenvio após sair da tela fica fora desse cenário. Consulte a execução do GitHub Actions do commit de documentação para o resultado do lote.
 
 O commit 3284d599ae965d8ee1fc7b73796a29902fccff79 acrescenta a verificação do Prometheus ao job end-to-end com Compose. O overlay opcional compose.metrics.yaml coleta métricas dos cinco serviços pela porta interna 9091. O fluxo padrão e o kind mantêm a exposição anterior do Actuator. Consulte o README e o CI deste lote para verificar a coleta.
 
-Próximo passo sugerido é provisionar o Grafana com painel local. Férias fictícias sem saldo anual ou validação entre requerimentos distintos. Não expor portas internas publicamente.
+O [CI 50344884461](https://github.com/chmoreira12/portal-colab/actions/runs/50344884461) aprovou os cinco jobs em 7228331. O Grafana opcional usa compose.grafana.yaml, senha própria e uma fonte Prometheus provisionada. O CI testa as regras de alerta com promtool, verifica a restrição de acesso anônimo e executa as oito consultas pela API do Grafana. A apresentação visual do painel não foi verificada. Não há Alertmanager ou entrega externa de alertas.
+
+Último commit de testes 600d73ed56d94a52a971804c07fd5aefb76a093a. O Chromium também solicita licença, cancela a primeira confirmação de rejeição, confirma o parecer e verifica os históricos de gerente e colaborador. O resultado desse teste acompanha o CI deste lote.
+
+Próxima etapa sugerida é correlacionar logs estruturados entre os serviços. Férias fictícias sem saldo anual ou validação entre requerimentos distintos. Não expor portas internas publicamente.
