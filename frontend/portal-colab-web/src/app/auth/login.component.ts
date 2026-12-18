@@ -33,7 +33,7 @@ export class LoginComponent {
     const {email,password}=this.form.getRawValue();
     this.auth.login(email,password).pipe(finalize(()=>this.busy.set(false))).subscribe({
       next:()=>void this.router.navigateByUrl(this.auth.passwordChangeRequired()?'/change-password':'/'),
-      error:err=>this.error.set(err.status===401?'E-mail ou senha inválidos.':'Não foi possível entrar. Tente novamente.')
+      error:err=>this.error.set(err.status===429?'Muitas tentativas. Aguarde um minuto e tente novamente.':err.status===401?'E-mail ou senha inválidos.':'Não foi possível entrar. Tente novamente.')
     });
   }
 }
