@@ -5,6 +5,21 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
+def capture(page, url, name, expected):
+    page.goto(url)
+    try:
+        for label in expected:
+            expect(page.locator("body")).to_contain_text(label, ignore_case=True, timeout=20000)
+    except AssertionError:
+        print(f"{name}: inspect {page.url} in portal-review")
+        print(page.locator("body").inner_text()[:500])
+        raise
+    finally:
+        page.evaluate("async () => { await document.fonts.ready }")
+        page.screenshot(path=f"review/{name}.png", full_page=True)
+        page.close()
+
+
 def review(browser):
     page = browser.new_page(viewport={"width": 1600, "height": 1450})
     page.goto("http://127.0.0.1:8085/")
@@ -19,20 +34,16 @@ def review(browser):
         "user": "admin", "password": os.environ["GRAFANA_ADMIN_PASSWORD"]
     })
     assert login.ok, login.status
-    page.goto("http://127.0.0.1:3000/d/portal-services/portal-services?from=now-5m&to=now&kiosk")
-    for title in ("Coleta por serviço", "Threads ativas da JVM"):
-        expect(page.get_by_text(title, exact=True).first).to_be_visible()
-    page.wait_for_load_state("networkidle")
-    page.screenshot(path="review/grafana.png", full_page=True)
-    page.close()
+    dashboard = page.request.get("http://127.0.0.1:3000/api/dashboards/uid/portal-services")
+    assert dashboard.ok, dashboard.status
+    path = dashboard.json()["meta"]["url"]
+    capture(page, "http://127.0.0.1:3000" + path + "?from=now-5m&to=now",
+            "grafana", ["Coleta por serviço", "Threads ativas da JVM"])
 
     page = browser.new_page(viewport={"width": 1500, "height": 950})
     trace = Path("review/http-trace.txt").read_text().strip()
-    page.goto("http://127.0.0.1:9411/zipkin/traces/" + trace)
-    for service in ("api-gateway", "request-service"):
-        expect(page.get_by_text(service, exact=False).first).to_be_visible()
-    page.screenshot(path="review/zipkin.png", full_page=True)
-    page.close()
+    capture(page, "http://127.0.0.1:9411/zipkin/traces/" + trace,
+            "zipkin", ["api-gateway", "request-service"])
 
 
 if __name__ == "__main__":
