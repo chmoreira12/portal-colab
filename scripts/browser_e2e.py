@@ -117,6 +117,43 @@ def request_flow(member, manager):
     member.get_by_role("button", name="Atualizar", exact=True).click()
     expect(details).to_contain_text("Aprovado")
     expect(details).to_contain_text(opinion)
+    reject_leave(member, manager, start + timedelta(days=60), opinion)
+
+
+def reject_leave(member, manager, start, previous_opinion):
+    reason = "Test leave " + e2e.RUN
+    member.locator('select[formControlName="type"]').select_option("PATERNITY_LEAVE")
+    member.locator('input[formControlName="startDate"]').fill(start.isoformat())
+    member.locator('input[formControlName="endDate"]').fill((start + timedelta(days=4)).isoformat())
+    member.locator('textarea[formControlName="justification"]').fill(reason)
+    member.get_by_role("button", name="Enviar requerimento").click()
+    details = member.locator("app-request-details")
+    leave = details.filter(has_text=reason)
+    expect(leave).to_contain_text("Pendente")
+    expect(details).to_have_count(2)
+
+    manager.locator("select").select_option("SUBMITTED")
+    expect(manager.locator("app-request-details")).to_contain_text(reason)
+    manager.get_by_role("button", name="Analisar", exact=True).click()
+    manager.locator('select[formControlName="decision"]').select_option("REJECTED")
+    opinion = "Rejected " + e2e.RUN
+    manager.locator('textarea[formControlName="opinion"]').fill(opinion)
+    confirm = manager.get_by_role("button", name="Confirmar decisão")
+    manager.once("dialog", lambda dialog: dialog.dismiss())
+    confirm.click()
+    expect(confirm).to_be_enabled()
+    manager.once("dialog", lambda dialog: dialog.accept())
+    confirm.click()
+    expect(manager.get_by_text("Decisão registrada.", exact=True)).to_be_visible()
+    manager.locator("select").select_option("REJECTED")
+    expect(manager.locator("app-request-details").filter(has_text=reason)).to_contain_text(opinion)
+    expect(manager.get_by_role("button", name="Analisar", exact=True)).to_have_count(0)
+
+    member.get_by_role("button", name="Atualizar", exact=True).click()
+    expect(leave).to_contain_text("Rejeitado")
+    expect(leave).to_contain_text(opinion)
+    expect(details.filter(has_text=previous_opinion)).to_contain_text("Aprovado")
+    expect(details).to_have_count(2)
 
 
 if __name__ == "__main__":
@@ -129,6 +166,6 @@ if __name__ == "__main__":
             browser_flow(context.new_page())
             context.close()
             request_flow(browser.new_page(), browser.new_page())
-            print("Chromium passed: administration, employee submission and manager approval.")
+            print("Chromium passed: administration, employee submissions, approval and rejection.")
         finally:
             browser.close()
