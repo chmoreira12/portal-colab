@@ -6,3 +6,7 @@ node_modules/
 dist/
 .angular/
 *.log
+.env.demo
+.env.demo.ready
+__pycache__/
+review/
