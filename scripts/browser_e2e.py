@@ -73,7 +73,25 @@ def request_flow(member, manager):
     start = date.today() + timedelta(days=90)
     dates.nth(0).fill(start.isoformat())
     dates.nth(1).fill((start + timedelta(days=30)).isoformat())
-    member.get_by_role("button", name="Enviar requerimento").click()
+    # Let the server commit, then simulate losing only the response.
+    committed = {}
+
+    def lose_response(route):
+        response = route.fetch()
+        committed["status"] = response.status
+        committed["id"] = response.json().get("id")
+        committed["key"] = route.request.header_value("Idempotency-Key")
+        route.abort("failed")
+
+    member.route("**/api/requests", lose_response, times=1)
+    send = member.get_by_role("button", name="Enviar requerimento")
+    send.click()
+    expect(member.get_by_role("alert")).to_be_visible()
+    assert committed["status"] == 201 and committed["id"] and committed["key"]
+    with member.expect_response(lambda r: r.url.endswith("/api/requests")) as retry:
+        send.click()
+    assert retry.value.request.header_value("Idempotency-Key") == committed["key"]
+    assert retry.value.status == 201 and retry.value.json()["id"] == committed["id"]
     expect(member.get_by_text("Requerimento enviado.", exact=True)).to_be_visible()
     details = member.locator("app-request-details")
     expect(details).to_have_count(1)
