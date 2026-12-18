@@ -1,6 +1,10 @@
 @use '@angular/material' as mat;
-html {
-  @include mat.theme((color: mat.$azure-palette, typography: Roboto, density: 0));
-}
+html { @include mat.theme((color: mat.$azure-palette, typography: Roboto, density: 0)); }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Roboto, Arial, sans-serif; background: #f4f6fa; color: #18263a; }
+.auth-page { min-height:100dvh; display:grid; place-items:center; padding:24px; background:linear-gradient(135deg,#102b48,#244e70); }
+.auth-card { width:min(100%,440px); padding:32px; background:white; border-radius:16px; }
+.auth-card form { display:grid; gap:8px; margin-top:20px; }
+.brand { font-weight:800; letter-spacing:2px; color:#245c88; }
+.error { color:#a52222; }
+h1 { margin:0 0 12px; }
